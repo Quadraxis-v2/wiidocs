@@ -1,0 +1,489 @@
+\section{Environment Preparation}
+
+The following will detail, step by step, the installation and preparation of the development environment for compiling the developed applications.
+
+First, we need to install \textit{devkitPPC}, a set of tools that includes a PowerPC cross-compiler and a series of Makefiles prepared for easy compilation, as well as the \textit{LibOGC} library, which gives us low-level access to almost all of the console's hardware. These can be downloaded through an Arch Linux repository using the \textit{Pacman} package manager. For convenience, we will describe the necessary steps for Windows and Debian, although it is also possible to install the tools on other Linux distributions and macOS.
+
+\subsection{Windows}
+
+For Windows systems, \textit{devkitPro} provides a \href{https://github.com/devkitPro/installer/releases/tag/v3.0.3}{graphical installer}\cite{guiaupv} in its GitHub repository. This installs a reduced version of \textit{MSYS2}, a collection of tools that provides a \textit{shell} and a set of free software utilities (such as the aforementioned \textit{Pacman} package manager, \textit{make}, GCC, etc.) with which it is possible to develop on Windows in a similar way to how it would be done on a Unix system. However, \textbf{we do not recommend} using the graphical installer in this work due to the limited nature of the environment it installs. Instead, we recommend performing a full installation of \textit{MSYS2} from its official site (\url{https://www.msys2.org/}). This will provide us with a complete environment with which we can also acquire PC development tools if necessary, in addition to avoiding potential later integration issues with tools that use \textit{MSYS2}.
+
+Once installed, we must set 2 \hyperref[tab:env]{environment variables} that point to the root directories of devkitPro and devkitPPC within the \textit{MSYS2} virtual file system. These variables are used in the compilation process with devkitPPC.
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | c |} \rowcolor{lightgray}
+        \hline
+        \textbf{Name} & \textbf{Value} \\ 
+        \hline
+        \texttt{DEVKITPRO} & \texttt{/opt/devkitpro}\\
+        \hline
+        \texttt{DEVKITPPC} & \texttt{/opt/devkitpro/devkitPPC} \\
+        \hline
+    \end{tabular}
+    \caption{Environment variables}
+    \label{tab:env}
+\end{table}
+
+The full \textit{MSYS2} installation includes several environments, such as \textit{MINGW64} or \textit{UCRT64}. For compatibility reasons, for our purpose we will always use the standard environment, called \textit{MSYS}. The next step is to import the key used to validate packages. To do this, we will enter the following commands in the \textit{MSYS} terminal:
+
+\begin{lstlisting}[language=sh, caption=Import validation keys]
+pacman-key --recv BC26F752D25B92CE272E0F44F7FD5492264BB9D0 --keyserver keyserver.ubuntu.com
+pacman-key --lsign BC26F752D25B92CE272E0F44F7FD5492264BB9D0
+pacman -U https://pkg.devkitpro.org/devkitpro-keyring.pkg.tar.zst
+\end{lstlisting}
+
+Finally, we will add the devkitPro package repositories. We will edit the file \texttt{/etc/pacman.conf} by adding the following:
+
+\begin{lstlisting}[language=sh, caption=devkitPro repositories]
+[dkp-libs]
+Server = https://pkg.devkitpro.org/packages
+[dkp-windows]
+Server = https://pkg.devkitpro.org/packages/windows/$arch/
+\end{lstlisting}
+
+\subsection{Debian-based distributions}
+
+For Debian-based distributions, we need to install the \textit{Pacman} package manager. The standard version of \textit{Pacman} should not be used on Debian distributions; instead, we must install the \texttt{dkp-pacman} binary provided by \textit{devkitPro}. We will download and install it using a script that also sets up the necessary repositories. The commands are as follows:
+
+\begin{lstlisting}[language=sh, caption=Installation on Debian]
+wget https://apt.devkitpro.org/install-devkitpro-pacman
+chmod +x ./install-devkitpro-pacman
+sudo ./install-devkitpro-pacman
+rm install-devkitpro-pacman
+\end{lstlisting}
+
+Afterward, we will restart the session so that the previous environment variables are loaded.
+
+\subsection{Dependencies} \label{sec:dependencias}
+
+Once the initial installation is complete, we are ready to obtain the necessary packages. Some of the most common options for the \textit{Pacman} package manager are the following. Remember that when using \textit{MSYS2}, the binary name is \texttt{pacman} and there is no \texttt{sudo}, while on Debian it is \texttt{dkp-pacman}.
+
+\begin{lstlisting}[language=sh, caption=Common Pacman commands]
+(sudo dkp-)pacman -Sy                # Update repositories
+(sudo dkp-)pacman -Su                # Update packages
+(sudo dkp-)pacman -Ss <name>         # Search packages
+(sudo dkp-)pacman -Sl <name>         # List packages from a specific repository
+(sudo dkp-)pacman -S <name>          # Install package or group of packages
+(sudo dkp-)pacman -R <name>          # Remove package or group of packages 
+(sudo dkp-)pacman -Q --info <name>   # Get information about a package
+\end{lstlisting}
+
+The initial dependencies we need are in the \texttt{wii-dev} group. The command \texttt{(sudo dkp-)pacman -S wii-dev} will install \textit{devkitPPC}, the GCC cross-compiler, and some very basic code examples in \texttt{/opt/devkitpro/examples}.
+
+Additional dependencies that may interest us are those starting with the prefixes \texttt{wii-} or \texttt{ppc-}. These packages are libraries that have been specifically developed for these systems or that have been ported. Their installation location is the directory \texttt{/opt/devkitpro/portlibs/<\textit{platform}>}. The installation may include either a file with a \textit{.pc} extension or a configuration script. Both are used by \textit{pkg-config}, a utility that facilitates linking libraries during compilation. These files include information about the location of their respective libraries, as well as any dependencies they may have. The \textit{.pc} files are stored in the directory \texttt{/opt/devkitpro/portlibs/<\textit{platform}>/lib/pkgconfig} and the configuration scripts in \texttt{/opt/devkitpro/portlibs/<\textit{platform}>/bin}. We must pay attention to which of these methods corresponds to the library we want to use in order to link it correctly in our \hyperref[sec:makefile]{\textit{Makefile}}.
+
+\subsection{Project structure}
+
+After installing the environment and initial packages, we will create the initial build structure for the project. We will create a root directory, and inside it we will have the following:
+
+\begin{itemize}
+    \item \texttt{/build:} location where object files resulting from compilation will be stored.
+    \item \texttt{/data:} here we will store project resources, such as images and sounds.
+    \item \texttt{/doc:} will store the \textit{Doxygen} documentation of the projects.
+    \item \texttt{/include:} will contain the headers of the source code files.
+    \item \texttt{/source:} will contain the source code files.
+    \item \texttt{Makefile:} the Makefile that will automate the compilation of our project.
+\end{itemize}
+
+\subsection{The \textit{Makefile}} \label{sec:makefile}
+
+The previous directory structure for projects is the one typically used when working with \textit{Makefile} files. The \textit{devkitPPC} toolset includes a series of definitions and rules that we can use to automate the compilation of our projects. Let's look at an example of a \textit{Makefile}:
+
+\begin{lstlisting}[language=make, caption=The Makefile]
+    # Clear implicit rules
+    .SUFFIXES:
+    include $(DEVKITPPC)/wii_rules
+
+# Project structure
+TARGET      :=	boot
+BUILD       :=	build
+SOURCES     :=	source source/App source/audio source/players source/video
+DATA        :=	data
+INCLUDES    :=	include include/audio include/players include/video
+
+# Compilation flags
+CFLAGS	= -g -O2 -Wall $(MACHDEP) $(INCLUDE) `libpng-config --cflags` `sdl-config --cflags` \
+        `$(PREFIX)pkg-config libturbojpeg zlib jansson freetype2 SDL_image \
+        SDL_mixer SDL_ttf --cflags`
+CXXFLAGS	=	$(CFLAGS) -std=c++20
+
+LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
+
+# Library linking
+LIBS	:=	`$(PREFIX)pkg-config SDL_ttf SDL_mixer SDL_image freetype2 jansson zlib libturbojpeg --libs` \
+        `sdl-config --libs` `libpng-config --libs` -logg -lwiiuse \
+        -lbte -lfat -logc -lm
+
+# Root location of libraries
+LIBDIRS	:= $(PORTLIBS)
+
+ifneq ($(BUILD),$(notdir $(CURDIR)))
+
+export OUTPUT	:=	$(CURDIR)/$(TARGET)
+
+export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
+                    $(foreach dir,$(DATA),$(CURDIR)/$(dir))
+
+export DEPSDIR	:=	$(CURDIR)/$(BUILD)
+
+# File lists
+CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+sFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
+SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.S)))
+BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+
+ifeq ($(strip $(CPPFILES)),)
+    export LD	:=	$(CC)
+else
+    export LD	:=	$(CXX)
+endif
+
+export OFILES_BIN	:=	$(addsuffix .o,$(BINFILES))
+export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(sFILES:.s=.o) $(SFILES:.S=.o)
+export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
+
+export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
+
+export INCLUDE	:=	$(foreach dir,$(INCLUDES), -iquote $(CURDIR)/$(dir)) \
+                    $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
+                    -I$(CURDIR)/$(BUILD) \
+                    -I$(LIBOGC_INC)
+
+export LIBPATHS	:= -L$(LIBOGC_LIB) $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+
+export OUTPUT	:=	$(CURDIR)/$(TARGET)
+
+# Targets
+.PHONY: all clean checks test package deploy run
+
+all:
+    @[ -d $(BUILD) ] || mkdir -p $(BUILD)
+    @$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+
+clean:
+    @echo clean ...
+    @rm -fr $(BUILD) $(OUTPUT).elf $(OUTPUT).dol
+
+checks:
+   cppcheck source/ --enable=all --verbose --cppcheck build-dir=cppcheck/ \
+ --error-exitcode=1 --platform=cppcheck/wii.cfg \
+ --suppress=missingIncludeSystem --suppress=unusedFunction
+
+package:
+   @[ -d $(notdir $(CURDIR)) ] || mkdir -p $(notdir $(CURDIR))
+   @cp -u $(TARGET).dol $(notdir $(CURDIR))/
+   @cp -u hbc/icon.png $(notdir $(CURDIR))/
+   @cp -u hbc/meta.xml $(notdir $(CURDIR))/
+   @cp -u -r data/gfx/ $(notdir $(CURDIR))/
+   @zip -r $(notdir $(CURDIR)).zip $(notdir $(CURDIR))/
+
+deploy:
+   wiiload $(notdir $(CURDIR)).zip
+
+test:
+    dolphin --debugger --logger --audio_emulation=LLE --exec=$(TARGET).elf
+
+run:
+    wiiload $(TARGET).dol "sd:/apps/$(notdir $(CURDIR))/$(TARGET).dol"
+
+else
+
+DEPENDS	:=	$(OFILES:.o=.d)
+
+$(OUTPUT).dol: $(OUTPUT).elf
+$(OUTPUT).elf: $(OFILES)
+
+$(OFILES_SOURCES) : $(HFILES)
+endif
+\end{lstlisting}
+
+At the beginning of the file, implicit rules are cleared using the special target \textit{.SUFFIXES} and the devkitPPC-specific rules are immediately imported.
+
+The second block contains variables with directory definitions and other elements:
+
+\begin{itemize}
+    \item \texttt{\textbf{TARGET}} is the name of the resulting executable file. We recommend calling it \textit{boot} since this is the name the executable must have to be used in the \texttt{Homebrew Channel}.
+    \item \texttt{\textbf{BUILD}} is the name of the directory that will contain the object files after compiling the source code.
+    \item \texttt{\textbf{SOURCES}} contains the list of directories where our source code is located. We must include every subdirectory containing code files.
+    \item \texttt{\textbf{DATA}} is the list of directories where we can have resources such as images or audio. It is designed so that items in these directories are serialized and embedded in the application binary. External resources we want to load at runtime should not be placed in these directories.
+    \item \texttt{\textbf{INCLUDES}} is the list of directories where the headers for source code files are located.
+\end{itemize}
+
+The next block contains flags for the compiler and linker, for both C and C++ files. For the \hyperref[sec:dependencias]{dependencies} we want to use, we must check whether they include configuration scripts or \textit{.pc} files. If the library in question includes a configuration script, we must invoke it using \texttt{\`name-script --cflags\`}. If, on the other hand, it includes \texttt{.pc} files for \texttt{pkg-config}, we will write \texttt{\`\$(PREFIX)pkg-config --cflags name-file\`}. We must do the same in the \texttt{LIBS} variable, with the difference that in this case the option used with \textit{.pc} files is \texttt{--libs}. For libraries that do not provide either option, where we only have the static library \textit{.a}, we can link them manually using \texttt{-lname}. Notably, libraries have names like \texttt{libname.a}, from which we only keep \textit{name}. Additionally, we must be very careful with the order in which we include them; the library precedence order is from right to left.
+
+The \texttt{LIBDIRS} variable contains the locations of external libraries. Usually, this will be the location of ported libraries, in \texttt{/opt/devkitpro/portlibs}.
+
+After this, special \textit{GNU Make} macros such as \texttt{VPATH} are set, and all source files (both C and C++), assembler, object, and binary files are stored in lists, as well as external headers and libraries.
+
+Finally, we have the rules with our targets:
+
+\begin{itemize}
+    \item The \texttt{all} target, as usual, will perform the project compilation process.
+    \item The \texttt{clean} target will clean the working directory of object modules and executables.
+    \item The \texttt{checks} target runs static code checks using the \texttt{cppcheck} utility.
+    \item The \texttt{package} target packages the binary and application resources into a \texttt{zip} compressed file for easy deployment.
+    \item The \texttt{deploy} target transfers the previous compressed file to a real console using the \texttt{wiiload} tool.
+    \item The \texttt{test} target will be defined to run our program in the \hyperref[sec:dolphin]{Dolphin emulator}. This way we can quickly see our results instead of constantly relying on real hardware, but we must always keep in mind that emulation is not perfect and there are differences compared to running on a real console. The options passed to the command correspond to the relevant \hyperref[sec:dolphin]{Dolphin configurations}.
+    \item Finally, the \texttt{run} target will be used to run our program on real hardware. This is done using the \hyperref[sec:ejecucion]{\texttt{wiiload}} utility over the network.
+\end{itemize}
+
+All our targets will be defined as phony targets (\texttt{PHONY}).
+
+The compilation result will be 2 executables, one with the \texttt{.dol} extension and the other \texttt{.elf}. Both are usable in all cases, but they have differences. The first is the native executable for GameCube and Wii consoles. It is a lighter executable, with debugging symbols removed, and is the most recommended for use with real hardware. Additionally, its smaller size makes it transfer faster over the network. The second is a standard executable that retains debugging information and may be more interesting to use in \hyperref[sec:dolphin]{Dolphin}. It is also the format of \hyperref[sec:modulos]{IOS modules}.
+
+\subsection{Visual Studio Code Configuration}
+
+As the main working environment, we will choose the Visual Studio Code editor. It is a lightweight code editor with a plug-in system that has everything we need. We do not need a larger development environment, since we will not be able to debug our applications on a PC and, furthermore, it would be more difficult to configure an IDE with the \textit{Makefiles} system and \textit{devkitPPC} utilities, and, where applicable, \textit{MSYS2}. A code editor like VS Code has better performance than a full IDE and fits perfectly with our use case.
+
+\subsubsection{Configuring \textit{Intellisense}}
+
+We are interested in using \textit{Intellisense} so that our code editor corrects the code as we program. To this end, we will install Microsoft's official C/C++ extension for VS Code. After that, in the command palette (which can be opened with \texttt{Ctrl + Shift + P)} we will choose \texttt{C/C++: Edit Configurations (JSON)} and in the file that opens we will define a JSON object as follows:
+
+\begin{lstlisting}[language=bash, caption=Intellisense configuration]
+{
+    "configurations": 
+    [
+        {
+            "name": "Wii",
+            "includePath": 
+            [
+                "${DEVKITPRO_HOME}/libogc/include/**",
+                "${DEVKITPRO_HOME}/devkitPPC/lib/gcc/powerpc-eabi/**",
+                "${DEVKITPRO_HOME}/devkitPPC/powerpc-eabi/include/**",
+                "${DEVKITPRO_HOME}/portlibs/ppc/include",
+                "${DEVKITPRO_HOME}/portlibs/wii/include/SDL",
+                "${DEVKITPRO_HOME}/libogc/include/ogc",
+                "${workspaceFolder}/include"
+            ],
+            "defines": 
+            [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE",
+                "HW_RVL",
+                "__wii__"
+            ],
+            "cStandard": "c17",
+            "cppStandard": "c++20",
+            "intelliSenseMode": "${default}",
+            "compilerArgs": [],
+            "compilerPath": "${DEVKITPRO_HOME}/devkitPPC/bin/powerpc-eabi-g++.exe"
+        }
+    ],
+    "version": 4
+}
+\end{lstlisting}
+
+First, we give the configuration a value with the \texttt{name} key.
+
+In the \texttt{\textbf{includePath}} vector we indicate all directories where the headers of the libraries we are going to use are located. This will include the headers of \textit{LibOGC} and other \textit{devkitPPC} libraries, as well as those of ported libraries, \textit{portlibs}. The ``**'' wildcard (double asterisk) makes the search recursive; however, VS Code may not be able to explore the entire directory tree and therefore we may need to indicate more directories than theoretically necessary. On Windows, we will also set the \texttt{DEVKITPRO\_HOME} environment variable, similar to the \texttt{DEVKITPRO} variable set at the beginning of the \texttt{devkitPPC} installation, but with the value of the absolute path to the \texttt{devkitPro} root. The reason is that \texttt{DEVKITPRO} stores the value of the directory within the \textit{MSYS2} virtual file system and is not useful with VS Code. On Linux, this is not necessary and we can directly use the \texttt{DEVKITPRO} variable. Additionally, the VS Code variable \texttt{workspaceFolder} is replaced by the root of our workspace and serves to also indicate our own headers.
+
+In the next vector, \texttt{defines}, we will write the names of the macros we want \textit{Intellisense} to take into account when examining our code. Of particular interest are the macros \texttt{HW\_RVL}, used in \textit{LibOGC} headers, and \texttt{\_\_wii\_\_}, set by the \textit{devkitPPC} cross-compilers. These macros can be useful for correctly interpreting library headers, as well as writing code fragments that must be compiled exclusively for Nintendo Wii while keeping the rest of the code portable and cross-platform.
+
+The \texttt{cStandard} and \texttt{cppStandard} strings are used to set the version of the C/C++ standards\cite{c++} we plan to use. Finally, in \texttt{compilerPath} we indicate the path of the cross-compiler that interests us, whether \texttt{gcc} or \texttt{g++}.
+
+\subsubsection{Defining tasks}
+
+Tasks are sequences of actions that VS Code can automate. These actions are usually performed by command-line tools. We can call these tools from the VS Code terminal, but tasks allow greater integration, giving VS Code functionality similar to a development environment.
+
+To define tasks, we open the VS Code terminal, click on \texttt{Configure Tasks} and select \texttt{Create tasks.json file from template}. In the file that opens, we define the following JSON object:
+
+\begin{lstlisting}[language=bash, caption=Defining tasks]
+{
+    "tasks": 
+    [
+        {
+            "label": "Build",
+            "type": "shell",
+            "command": "make",
+            "args": ["all"],
+            "problemMatcher": [],
+            "group": 
+            {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Test",
+            "type": "shell",
+            "command": "make",
+            "args": ["test"],
+            "problemMatcher": [],
+            "group": 
+            {
+                "kind": "test",
+                "isDefault": false
+            }
+        },
+        {
+            "label": "Build and test",
+            "type": "shell",
+            "command": "make",
+            "args": ["test"],
+            "dependsOn": ["Build"],
+            "problemMatcher": [],
+            "group": 
+            {
+                "kind": "test",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Clean",
+            "type": "shell",
+            "command": "make",
+            "args": ["clean"],
+            "problemMatcher": [],
+            "group": 
+            {
+                "kind": "none",
+                "isDefault": true
+            }
+        },
+    ]
+}
+\end{lstlisting}
+
+Each of the JSON objects in the \texttt{tasks} list defines a sequence of actions that constitutes a task.
+
+We will define a first task to compile our project. With the \texttt{label} key we give our task a name. We set \texttt{type} to \texttt{shell} to indicate that the task will run as a terminal command. Then we define the command and arguments, which we can do directly by calling the rules of our \hyperref[sec:makefile]{\textit{Makefile}}. Finally, the \texttt{group} object allows us to group tasks; in this case, we include the task in the \texttt{build} group, which is a special VS Code group. By setting \texttt{isDefault} to \texttt{true}, we can run the task directly via the VS Code toolbar using \texttt{Run Build Task}, allowing us to compile in a similar way to how it would be done in an IDE.
+
+Similarly, we define the remaining rules for running, building and running, and cleaning the working directory. Special attention is paid to the task for building and running together, which is a composite task. Using the \texttt{dependsOn} key we can indicate a sequence of prior tasks that must be executed before the task we are defining. Additionally, the default task of the special \texttt{test} group allows us to run the task via the VS Code command palette, using the \texttt{Run Test Task} action. The remaining tasks can be launched from the command palette or the VS Code toolbar.
+
+On Windows, we must perform one final action to use tasks based on rules from our \hyperref[sec:makefile]{\textit{Makefile}}. By default, the integrated VS Code terminal is \textit{Windows Powershell}, but our \texttt{PATH} variable does not contain the paths to the GNU binaries provided by \textit{MSYS2}. To solve this, in our workspace preferences we must set the \textit{MSYS2} terminal as the default integrated terminal, so that the \textit{Makefile} commands run in that terminal.
+
+\subsection{Dolphin Configuration} \label{sec:dolphin}
+
+Dolphin is the most advanced emulator for Nintendo Wii and Nintendo GameCube. It has debugging features, but only at the assembly language level, oriented toward reverse engineering and improving the emulator itself. In our case, we can use it as a development tool, allowing us to quickly test our applications without needing to keep the real hardware powered on at all times. To get the most out of it, we will make the following configurations.
+
+\subsubsection{General configuration}
+
+First, we click on \texttt{Config} in the main menu, and in the \texttt{Interface} tab we enable the following options:
+
+\begin{itemize}
+    \item \texttt{Enable Debugging UI}: this will show us the Dolphin debugging interface, allowing us to view memory, set \textit{breakpoints}, and other functions.
+    \item \texttt{Pause on Focus Loss}: this option will automatically pause emulation when we switch windows.
+    \item \texttt{Mouse Cursor Visibility}: we will select the \texttt{Always} option so as not to lose sight of the cursor during emulation.
+\end{itemize}
+
+In the \texttt{Audio} tab we select:
+
+\begin{itemize}
+    \item \texttt{DSP Emulation Engine}: we will choose the \texttt{DSP LLE Recompiler (slow)} option. This will make Dolphin perform real emulation of the console's audio processor (DSP) code. If we do not use this option, we will have very poor performance in the application and low audio emulation quality in our applications.
+\end{itemize}
+
+In the \texttt{Wii} tab we select:
+
+\begin{itemize}
+    \item In the \texttt{SD Card Settings} section, we check \texttt{Automatically Sync with Folder} so that Dolphin's virtual SD card directory synchronizes automatically when starting and closing applications. This will make it easier for us when we want to access resources from SD cards.
+\end{itemize}
+
+In the \texttt{Advanced} tab we select:
+
+\begin{itemize}
+    \item In the \texttt{CPU Options} section, we check the \texttt{Pause on Panic} option to alert us if we make an illegal read/write error.
+\end{itemize}
+
+\subsubsection{Graphics configuration}
+
+Next, we exit \texttt{Config} and enter \texttt{Graphics}. In the \texttt{General} tab we select:
+
+\begin{itemize}
+    \item \texttt{Render to Main Window}: this option will render the application in Dolphin's main window instead of opening a new window. It is very useful for debugging and quickly entering and exiting the emulator when called from our \hyperref[sec:makefile]{\textit{Makefile}}.
+    \item \texttt{Auto-Adjust Window Size}: it will adjust the image size to the application's internal resolution so that we have better control over the resolution.
+\end{itemize}
+
+In the \texttt{Hacks} tab we set the options:
+
+\begin{itemize}
+    \item In \texttt{Texture Cache}, move the \texttt{Accuracy} selector to \texttt{Safe}. This option is very important to achieve correct rendering of our application if we use certain graphics libraries.
+    \item Uncheck the \texttt{Store XFB Copies to Texture Only} option for the same reason.
+\end{itemize}
+
+In the \texttt{Advanced} tab we check:
+
+\begin{itemize}
+    \item \texttt{Show FPS}: it will display the application's frames per second on screen to know if we are maintaining good performance.
+\end{itemize}
+
+\subsubsection{Debugging and \textit{logs}}
+
+Finally, in the toolbar under \texttt{View} we can select the different debugger elements that interest us. At a minimum, we may want to view the \textit{logs}, their configuration, and also main memory, but we can also view program instructions (in PowerPC assembly), set breakpoints, view threads and open \textit{sockets}, as well as generate a dump of network packets.
+
+The \textit{logs} are a very important tool since they are a great help when debugging. We can generate \textit{logs} that are stored on a removable device, which will also work on real hardware, but a simple alternative is to use Dolphin's \textit{logs}. If we use the C/C++ standard library functions \texttt{printf} and \texttt{puts}, the output of these functions will be visible on the emulator's \textit{logs} screen. This can be very useful since, sometimes, graphics libraries do not print to standard output the input of these functions. To use this feature, we simply need to check the \texttt{OSReport HLE (OSREPORT\_HLE)} option in the \textit{logs} configuration and set verbosity to \texttt{Notice}. It should be noted that this feature does not work for functions that use C++ streams like \texttt{std::cout}.
+
+We can also enable many other types of \textit{log} that will give us information about \hyperref[sec:modulos]{IOS modules}, which is extremely useful for knowing the result of system calls we make via \hyperref[sec:ipc]{IPC} to modules like the \hyperref[sec:filesystem]{file system}.
+
+In the \hyperref[sec:makefile]{\textit{Makefile}} we had defined the rule to test our application as:\texttt{dolphin --debugger --logger --audio\_emulation=LLE --exec=\$(TARGET).elf}
+
+To call Dolphin from the terminal, we will need to add its binary to our \texttt{PATH} variable, either that of the operating system or that of \textit{MSYS2}. With the options we pass to the command, we set some of the options mentioned in this section. It should be noted that we pass Dolphin the \texttt{.elf} executable, since the \textit{logs} of the aforementioned functions only work when using these executables.
+
+\subsection{Execution} \label{sec:ejecucion}
+
+To run our applications on real hardware, we need to use some method to launch our unsigned code. A simple method is to use one of the numerous \hyperref[sec:exploits]{exploits}, which allow us to run code on the Broadway, but depending on the functions our programs use, we may require privileges that we cannot access simply this way.
+
+Exploits are usually used only once to run the \textit{Hackmii Installer}, a program that exploits certain vulnerabilities in the \hyperref[sec:ipc]{IOS system calls} to install 2 pieces of software:
+
+\begin{itemize}
+    \item \textit{\textbf{Bootmii}}, software that allows us to dump the contents of our system's flash memory,\cite{strathclyde} as well as the \hyperref[sec:otp]{OTP} and \hyperref[sec:seeprom]{SEEPROM} where the keys to decrypt it are located. This has been useful for reverse engineering the system in previous sections.
+    \item \textit{\textbf{The Homebrew Channel}}, a convenient launcher for homebrew applications.
+\end{itemize}
+
+To run the application from the \textit{Homebrew Channel} (HBC), we must place it on a removable device (SD or USB) with the following basic structure:
+
+\begin{itemize}
+    \item \texttt{/}
+    \begin{itemize}
+        \item \texttt{apps/}
+        \begin{itemize}
+            \item \texttt{\%application\_name\%/}
+            \begin{itemize}
+                \item \texttt{boot.dol} or \texttt{boot.elf}: the executable of our application
+                \item \texttt{meta.xml}: an XML file with application metadata. Its structure can be seen in \hyperref[lst:metaxml]{the following snippet}.
+                \item \texttt{icon.png}: optional but recommended, a PNG icon with dimensions 128x48 pixels to identify the application.
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+\end{itemize}
+
+\vspace{0.5cm}
+
+\begin{lstlisting}[language=XML, caption=meta.xml structure, label={lst:metaxml}]
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+    <name>Application Name</name>
+    <version>Version</version>
+    <release_date>Release date in AAAAMMddHHmmss format</release_date>
+    <coder>Author</coder>
+    <short_description>Short description</short_description>
+    <long_description>Long description</long_description>
+    <ahb_access/> <!-- Optional, avoids IOS reload to use the access rights vulnerability -->
+    <no_ios_reload/> <!-- Same as above -->
+    <arguments> <!-- Optional, list of arguments for the application -->
+      <arg>Argument 1</arg>
+      <arg>Argument 2...</arg>
+    </arguments>
+</app>
+\end{lstlisting}
+
+The previous method is suitable for distributing our application, but during development we can choose to send the executable over our network to the \textit{Homebrew Channel}. To do this, we first need to set the \hyperref[tab:wiiload]{\texttt{WIILOAD}} environment variable on our system. The most optimal approach is to assign a static IP to the Wii console from our \textit{router} or DHCP server.
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | c |} \rowcolor{lightgray}
+        \hline
+        \textbf{Name} & \textbf{Value} \\ 
+        \hline
+        \texttt{WIILOAD} & \texttt{tcp:\%console\_ip\%}\\
+        \hline
+    \end{tabular}
+    \caption{Environment variable for \texttt{wiiload}}
+    \label{tab:wiiload}
+\end{table}
+
+After this, we can invoke the \texttt{wiiload} utility, part of \textit{devkitPPC}, as we saw in our \hyperref[sec:makefile]{\textit{Makefile}}:\texttt{wiiload \$(TARGET).dol "sd:/apps/\$(notdir \$(CURDIR))/\$(TARGET).dol"}
+
+The first argument is the executable of our application. Optionally, we can send a second argument that will be the working directory set when the application starts. This is useful for using relative paths in our application code; however, it is not possible to send resources beyond the main executable via \texttt{wiiload}—these must already be present on some removable device connected to the Nintendo Wii.

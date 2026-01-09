@@ -1,0 +1,525 @@
+Although officially Hollywood is the name given by Nintendo to the Nintendo Wii GPU, it is actually an SoC (\textit{System-on-a-Chip}) that contains not only the GPU, but also the IOP, MEM1, cryptographic keys, and some other elements that we will describe below in this section.
+
+\section{IPC} \label{sec:ipc}
+The IPC (Inter-Processor Communication) is the hardware interface that serves as the communication method between both processors, Broadway and IOP.
+
+Through this method, it is possible to perform 7 different \hyperref[sec:iosapi]{system calls} from the PowerPC:\cite{wiibrew}\cite{25c3}
+
+\begin{itemize}
+    \item \texttt{IOS\_Open}: the resource manager for the requested device generates and returns a handle for the device known as a file descriptor.
+    \item \texttt{IOS\_Close}: closes a previously opened file descriptor.
+    \item \texttt{IOS\_Read}: reads a certain number of bytes from the opened device to a buffer in memory.
+    \item \texttt{IOS\_Write}: writes a certain number of bytes to the opened device from a buffer in memory.
+    \item \texttt{IOS\_Seek}: repositions the file position indicator of the opened file to a different location relative to the beginning, end, or current position.
+    \item \texttt{IOS\_Ioctl}: performs a specific I/O operation on the specified device.
+    \item \texttt{IOS\_Ioctlv}: same purpose as \texttt{IOS\_Ioctl}, but with different arguments.
+\end{itemize}
+
+These 7 calls are blocking on the Broadway side, but there is also an asynchronous version for each that calls a \textit{callback} when the response is ready.
+
+Communication between both processors is carried out through 2 pairs of registers located in the \textit{Hollywood} chip, one pair for each processor. In each pair, one register is the \textbf{message} register and the other is the \textbf{control} or flags register.
+
+The \textbf{message} registers (\hyperref[tab:ipcppcmsg]{HW\_IPC\_PPCMSG} and \hyperref[tab:ipcarmmsg]{HW\_IPC\_ARMMSG}) are used to store the pointer to a structure in memory containing the data related to the call in question. This structure varies depending on each call described above, since not all receive the same arguments and, in general, it must contain information about the desired command, the necessary arguments, the \hyperref[sec:/dev]{\textit{file descriptor}} indicating the module to which the command is directed, as well as a field to store an error code. The Broadway-side register will contain the request data, and the IOP-side register will contain the response data.
+
+On the other hand, the \textbf{control} registers (\hyperref[tab:ipcppcctrl]{HW\_IPC\_PPCCTRL} and \hyperref[tab:ipcarmctrl]{HW\_IPC\_ARMCTRL}) are used to send commands from the PowerPC, as well as to acknowledge receipt by the ARM or notify completion of execution. Additionally, certain bits in these registers enable the generation of \hyperref[sec:interrupciones]{IPC-related interrupts}.
+
+There are 4 flags shared by the control registers:
+\begin{itemize}
+    \item \textbf{X1}: execute command.
+    \item \textbf{X2}: resend previous command.
+    \item \textbf{Y1}: acknowledgment of command receipt.
+    \item \textbf{Y2}: notifies completion of command execution.
+\end{itemize}
+
+All 4 registers except \textit{HW\_IPC\_ARMCTRL} are accessible by both CPUs. The mentioned one is only accessible by the IOP.
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_IPC\_PPCMSG} (physical address: \texttt{0x0D800000})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Pointer to command structure.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_IPC\_PPCMSG}
+    \label{tab:ipcppcmsg}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_IPC\_PPCCTRL} (physical address: \texttt{0x0D800004})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 6} & - & Reserved.\\
+        \hline
+        \textbf{5} & IY2 & Enables interrupt generation when Y2 is set. \\
+        \hline
+        \textbf{4} & IY1 & Enables interrupt generation when Y1 is set.\\
+        \hline 
+        \textbf{3} & X2 & Resend command. Write 1 to clear. \\
+        \hline 
+        \textbf{2} & Y1 & Command executed acknowledgment.\\
+        \hline 
+        \textbf{1} & Y2 & Command receipt acknowledgment.\\
+        \hline 
+        \textbf{0} & X1 & Execute command. Write 1 to clear.\\
+        \hline 
+    \end{tabular}
+    \caption{HW\_IPC\_PPCCTRL}
+    \label{tab:ipcppcctrl}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_IPC\_ARMMSG} (physical address: \texttt{0x0D800008})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Pointer to response structure.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_IPC\_ARMMSG}
+    \label{tab:ipcarmmsg}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_IPC\_ARMCTRL} (physical address: \texttt{0x0D80000C})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 6} & - & Reserved.\\
+        \hline
+        \textbf{31 - 6} & - & Reserved.\\
+        \hline
+        \textbf{5} & IX2 & Enables interrupt generation when X2 is set. \\
+        \hline
+        \textbf{4} & IX1 & Enables interrupt generation when X1 is set. \\
+        \hline 
+        \textbf{3} & Y2 & Command receipt acknowledgment. Write 1 to clear. \\
+        \hline 
+        \textbf{2} & X1 & Execute command. \\
+        \hline 
+        \textbf{1} & X2 & Resend command. \\
+        \hline 
+        \textbf{0} & Y1 & Command executed acknowledgment. Write 1 to clear. \\
+        \hline 
+    \end{tabular}
+    \caption{HW\_IPC\_ARMCTRL}
+    \label{tab:ipcarmctrl}
+\end{table}
+
+\section{GPIOs} \label{sec:gpios}
+The Hollywood chip contains a set of GPIO (\textit{General Purpose Input/Output}) pins used to control various minor elements. The correspondence of each pin can be seen in the \hyperref[tab:gpios]{corresponding table}.
+
+There are 2 sets of registers that control the behavior of the GPIO pins. One can only be accessed by the IOP; the other is identical but can also be read and written by the Broadway. For the purposes of this section, we will describe only the latter. In any case, for initial activation of any pin, its corresponding bit must be enabled in the \hyperref[tab:hwgpioenable]{HW\_GPIO\_ENABLE} register.
+
+The \hyperref[tab:hwgpiobdir]{HW\_GPIOB\_DIR} register is the traditional pin direction register. If a bit in this register is set, the corresponding pin is configured as an output. Otherwise, the pin is configured as an input.
+
+The \hyperref[tab:hwgpiobout]{HW\_GPIOB\_OUT} register is used to supply or withdraw current to pins configured as outputs, while in HW\_GPIOB\_IN we will find the value of pins configured as inputs.
+
+On the other hand, the registers \hyperref[tab:hwgpiobintlvl]{HW\_GPIOB\_INTLVL}, \hyperref[tab:hwgpiobintflag]{HW\_GPIOB\_INTFLAG}, and \\\hyperref[tab:hwgpiobintmask]{HW\_GPIOB\_INTMASK} configure the generation and propagation of \hyperref[tab:irqsources]{interrupts}. The first determines the state in which each pin will generate an interrupt: if the bit is set, the pin generates an interrupt when its value is 1, and similarly, if the bit is cleared, the pin generates an interrupt when its value is 0.
+The bits in the second register show which pins have generated an interrupt; to clear them, write 1 to them. Finally, the third register determines which pins' interrupts should propagate to the Hollywood \hyperref[tab:irqsources]{interrupt controller} (where they can also be masked).
+
+Finally, the \hyperref[tab:hwgpioowner]{HW\_GPIO\_OWNER} register should be noted, which is only accessible from the IOP side. This register controls which bits the Broadway can access from its registers and which are reserved for the IOP.
+
+\begin{table}
+    \rowcolors{2}{green!80!yellow!50}{green!70!yellow!40}
+    \centering
+    \begin{tabular}{| c | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \textbf{Bit} & \textbf{Description} \\ 
+        \hline
+        \textbf{0} & POWER button \\
+        \textbf{1} & System shutdown \\
+        \textbf{2} & Fan \\
+        \textbf{3} & DC/DC converter \\
+        \textbf{4} & Disc drive motor \\
+        \textbf{5} & Drive LED \\
+        \textbf{6} & EJECT button \\
+        \textbf{7} & Disc present in drive (yes/no) \\
+        \textbf{8} & Sensor bar \\
+        \textbf{9} & Eject disc from drive \\
+        \textbf{10} & Enable SEEPROM \\
+        \textbf{11} & SEEPROM clock \\
+        \textbf{12} & Data to send to SEEPROM \\
+        \textbf{13} & Data to receive from SEEPROM \\
+        \textbf{14} & A/V encoder clock \\
+        \textbf{15} & A/V encoder clock \\
+        \textbf{16 - 23} & Debug pins \\
+        \hline
+    \end{tabular}
+    \caption{GPIO pins}
+    \label{tab:gpios}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIO\_ENABLE} (physical address: \texttt{0x0D8000DC})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Enables the corresponding GPIO pin.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIO\_ENABLE}
+    \label{tab:hwgpioenable}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIO\_OWNER} (physical address: \texttt{0x0D8000FC})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Allows Broadway to access the corresponding GPIO pin.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIO\_OWNER}
+    \label{tab:hwgpioowner}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_OUT} (physical address: \texttt{0x0D8000C0})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Supplies current to the corresponding output GPIO pin.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_OUT}
+    \label{tab:hwgpiobout}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_DIR} (physical address: \texttt{0x0D8000C4})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Configures the corresponding GPIO pin as input (0) or output (1).\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_DIR}
+    \label{tab:hwgpiobdir}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_IN} (physical address: \texttt{0x0D8000C8})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Contains the value of the corresponding input GPIO pin.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_IN}
+    \label{tab:hwgpiobin}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_INTLVL} (physical address: \texttt{0x0D8000CC})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Configures the state in which each GPIO pin will generate an interrupt.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_INTLVL}
+    \label{tab:hwgpiobintlvl}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_INTFLAG} (physical address: \texttt{0x0D8000F0})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Indicates GPIO pins that have generated interrupts. Write 1 to clear.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_INTFLAG}
+    \label{tab:hwgpiobintflag}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_GPIOB\_INTMASK} (physical address: \texttt{0x0D8000F4})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function}\\ 
+        \hline
+        \textbf{31 - 0} & - & Sets GPIO pins that will propagate their interrupts to the Hollywood controller.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_GPIOB\_INTMASK}
+    \label{tab:hwgpiobintmask}
+\end{table}
+
+\section{Interrupts} \label{sec:interrupciones}
+The Hollywood chip has an interrupt controller for interrupts coming from all the peripherals it interconnects (flash memory, GPIOs, ports...). These interrupts can be routed as external interrupts to the Broadway, to the IOP, or to both simultaneously. The list of possible interrupt sources can be seen in the \hyperref[tab:irqsources]{interrupt sources table}.
+
+The \hyperref[tab:ppcirqmask]{HW\_PPCIRQMASK} register contains a bit mask to select which interrupt sources will generate an external interrupt on the Broadway, with each bit corresponding to each device in the previous table. \hyperref[tab:armirqmask]{HW\_ARMIRQMASK} works analogously for interrupts routed to the IOP. Additionally, interrupts directed to this CPU can be routed via FIQ (Fast Interrupt Request), a technique used by ARM processors to handle interrupts that need to be serviced with minimal latency and higher priority than normal. For the IOP, this can be configured via the \hyperref[tab:armfiqmask]{HW\_ARMFIQMASK} register.
+
+The \hyperref[tab:ppcirqflag]{HW\_PPCIRQFLAG} and \hyperref[tab:armirqflag]{HW\_ARMIRQFLAG} registers contain the set bits for interrupts that have occurred in each case. The bits in these registers must be explicitly cleared by writing 1 to them.
+
+Interrupts routed to the Broadway can be masked and controlled via an additional pair of registers. The INTMR register can be seen as the traditional mask register. The bits in this register correspond to external interrupts, not only those seen previously (represented by a single bit), but also to another series of interrupts related to the GPU, memory, and other hardware aspects already present in the Nintendo GameCube. Setting a bit in this register masks the corresponding interrupt, preventing it from firing, but does not stop it from being generated. On the other hand, the INTSR register is the interrupt flag register, with a bit set for each generated interrupt and a similar bit layout.
+
+According to the IBM PowerPC 750 processor manual,\cite{manualppc} bit 16 (EE, External interrupt Enable) of the Machine State Register (MSR) must be set for the CPU to consider detected external interrupts. Therefore, the steps to handle an external interrupt on the Broadway are, in summary:
+\begin{enumerate}
+    \item Set bit 16 of the CPU's MSR register, which acts as a global external interrupt enable. This can be done with the assembly instruction \texttt{mtmsr}.
+    \item Mask desired interrupt sources in the processor interface's INTMR register.
+    \item Mask desired interrupt sources in the HW\_PPCIRQMASK register, if necessary.
+    \item Write the necessary interrupt service routine (ISR).
+\end{enumerate}
+
+Specific details of machine-level interrupt handling, including the meaning of MSR bits, can be found in the IBM PowerPC 750 CPU operation manual.\cite{manualppc} At a high level, the LibOGC library provides functions to set and manage interrupt routines easily.\cite{libogc}
+
+\begin{table}
+    \rowcolors{2}{green!80!yellow!50}{green!70!yellow!40}
+    \centering
+    \begin{tabular}{| c | c |} \rowcolor{lightgray}
+        \hline
+        \textbf{Number} & \textbf{Source} \\ 
+        \hline
+        \textbf{0} & Timer \\
+        \textbf{1} & Flash memory \\
+        \textbf{2} & AES engine \\
+        \textbf{3} & SHA-1 engine \\
+        \textbf{4} & Bluetooth controller \\
+        \textbf{5} & USB0 controller \\
+        \textbf{6} & USB1 controller \\
+        \textbf{7} & SD controller \\
+        \textbf{8} & Network card \\
+        \textbf{9} & - \\
+        \textbf{10} & Broadway-controlled GPIOs \\
+        \textbf{11} & IOP-controlled GPIOs \\
+        \textbf{12 - 16} & - \\
+        \textbf{17} & RESET button \\
+        \textbf{18} & Disc drive \\
+        \textbf{19 - 29} & - \\
+        \textbf{30} & IPC (HW\_IPC\_PPCCTRL) \\
+        \textbf{31} & IPC (HW\_IPC\_ARMCTRL) \\
+        \hline
+    \end{tabular}
+    \caption{Hollywood interrupt sources}
+    \label{tab:irqsources}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_PPCIRQFLAG} (physical address: \texttt{0x0D800030})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Flags for generated interrupts. Write 1 to clear. \\
+        \hline
+    \end{tabular}
+    \caption{HW\_PPCIRQFLAG}
+    \label{tab:ppcirqflag}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_PPCIRQMASK} (physical address: \texttt{0x0D800034})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Bit mask for interrupt sources.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_PPCIRQMASK}
+    \label{tab:ppcirqmask}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_ARMIRQFLAG} (physical address: \texttt{0x0D800038})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Flags for generated interrupts. Write 1 to clear.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_ARMIRQFLAG}
+    \label{tab:armirqflag}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_ARMIRQMASK} (physical address: \texttt{0x0D80003C})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Bit mask for interrupt sources.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_ARMIRQMASK}
+    \label{tab:armirqmask}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_ARMFIQMASK} (physical address: \texttt{0x0D800040})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Bit mask for interrupt sources.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_ARMFIQMASK}
+    \label{tab:armfiqmask}
+\end{table}
+
+\subsection{DSI Interrupt}
+The DSI interrupt (or exception, as it is called in PowerPC terminology) is an internal Broadway interrupt that occurs when an illegal memory access (read or write) happens. When this interrupt is triggered, the CPU generates a screen with information about the internal register values at the time of the event, a trace of the last call addresses on the stack, and the \textit{opcodes}, i.e., the hexadecimal value of the instructions in memory around where the interrupt occurred (see \hyperref[fig:dsiexception]{figure}).
+
+The most common causes are programming errors in vector access or poor pointer handling. Due to the lack of an operating system, the interrupt is not handled, so it is common to see this screen during application testing. Usually, after a few seconds or by pressing the RESET button, the application restarts automatically.
+
+The \textit{DevkitPPC} toolset includes a utility for diagnosing application \textit{crashes} using the information provided by the DSI interrupt help screen. The tool is called \texttt{powerpc-gekko-addr2line} and is invoked as follows:
+
+\begin{center}
+    \rule{0.75\linewidth}{0.4pt}
+    \[\textbf{powerpc-gekko-addr2line}\ -e\ <ELF\ file>\ <address>\]
+    \rule{0.75\linewidth}{0.4pt}
+\end{center}
+
+Where the ELF file is one of the compilation outputs and the address is one shown on the DSI interrupt screen. The tool will output to standard output the line number in our C/C++ code corresponding to the entered address.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{images/dsiexception.png}
+\caption{\label{fig:dsiexception}DSI Interrupt}
+\end{figure}
+
+\section{Timer}
+The Hollywood chip includes a \textit{timer} with a usage mode similar to other embedded systems. This timer is used by \hyperref[sec:ios]{IOS} to implement its process scheduler. The \hyperref[tab:hwtimer]{HW\_TIMER} register is a 32-bit register that increments every 128 IOP cycles, which, recall, runs at 243 MHz. Consequently, each cycle time is slightly over 4 nanoseconds, giving an effective period of 37.7 minutes, after which the register overflows and returns to 0.
+
+On the other hand, the \hyperref[tab:hwalarm]{HW\_ALARM} register allows setting a comparison value that, when reached by the previous HW\_TIMER register, generates an interrupt (see \hyperref[tab:irqsources]{table}). This behavior is consistent with a \textit{Clear Timer on Compare} (CTC) timer.
+
+Both registers are only accessible by the IOP under normal conditions. For the Broadway to use them, the \hyperref[sec:ahbprot]{access rights vulnerability} should be exploited, in which case caution must be taken, as \hyperref[sec:ios]{IOS} relies on this timer for its process scheduler.
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_TIMER} (physical address: \texttt{0x0D800010})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Timer counter value.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_TIMER}
+    \label{tab:hwtimer}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_ALARM} (physical address: \texttt{0x0D800014})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Target comparison value for the timer.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_ALARM}
+    \label{tab:hwalarm}
+\end{table}
+
+\section{Graphics Architecture}
+
+Rendering commands must be sent from the CPU. These commands can include drawing operations (vertices, edges, triangles, quads...) or matrix operations. The commands are inserted into a FIFO structure known as the graphics processor queue, or GP queue, which is declared in main memory. At program startup, the GPU must be told the location of this queue.\cite{breakpoint}
+
+For each frame, the CPU must send the appropriate commands at each moment for generating the 2D or 3D space and camera. The GPU will process the commands and fetch needed textures from main memory as well. The GPU has a 1 MiB texture cache and a work area called EFB (\textit{Embedded Framebuffer}), where intermediate image versions are stored (in RGB format) as they are generated and graphical effects are applied. Upon finishing the \textit{frame}, the GPU can generate a Hollywood \hyperref[sec:interrupciones]{interrupt}, or the CPU can perform \textit{polling} while executing other operations.
+
+When the GPU has finished rendering the \textit{frame}, it is transferred to a reserved memory area called XFB (\textit{External Framebuffer}). Unlike the EFB, images in the XFB are not stored in RGB but use a color format called \textit{YUV} suitable for analog displays. This format has a luminance component \textit{Y}, a blue component \textit{\(C_b\)}, and a red component \textit{\(C_r\)}. Rendered image pixels are packed into 32-bit values, but each value contains information for not one pixel but a pair. Therefore, if the Wii console is set to 640x480 resolution, the frame buffer size will be only 320x480x32 bits, equivalent to 600 KiB. The conversion and copy operation from EFB to XFB is called \textit{XFB copy} and is performed automatically by the GPU.
+
+The XFB is an area in main memory, so its contents can be freely modified or written by the CPU. This feature is commonly used by software to perform touch-ups or patches on the image before sending it to the screen. Each 32-bit value in the \textit{framebuffer} is of the form \(Y_1C_bY_2C_r\), where the blue and red values are the arithmetic mean of those from two contiguous YUV pixels. Thus, it is not possible to change the color of a single pixel in the XFB, as the adjacent pixel's color is also modified.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{images/wii_graphics.png}
+\caption{\label{fig:wiigraphics}Graphics architecture\cite{breakpoint}}
+\end{figure}
+
+\section{OTP} \label{sec:otp}
+The Hollywood chip includes an OTP (\textit{One-Time Programmable}) memory bank which, as its name indicates, is a type of read-only memory. In the system in question, it is mainly used to store the cryptographic keys used and described in the \hyperref[sec:claves]{Keys} section. This memory is programmed during manufacturing and cannot be modified after leaving the factory. The memory size is 128 bytes, equivalent to 32 32-bit words.
+
+The \hyperref[tab:hwotpcommand]{HW\_OTP\_COMMAND} register is used to send the command to read the desired memory word. The value of that word will subsequently be visible in the \hyperref[tab:hwotpdata]{HW\_OTP\_DATA} register.
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_OTP\_COMMAND} (physical address: \texttt{0x0D8001EC})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31} & RD & Set to send read command.\\
+        \hline
+        \textbf{30 - 5} & - & Reserved.\\
+        \hline
+        \textbf{4 - 0} & ADDR & Address of the word to read.\\
+        \hline
+    \end{tabular}
+    \caption{HW\_OTP\_COMMAND}
+    \label{tab:hwotpcommand}
+\end{table}
+
+\begin{table}
+    \centering
+    \begin{tabular}{| s | n | m{10cm} |} \rowcolor{lightgray}
+        \hline
+        \multicolumn{3}{|c|}{\textbf{HW\_OTP\_DATA} (physical address: \texttt{0x0D8001F0})} \\
+        \hline
+        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \hline
+        \textbf{31 - 0} & - & Value of the read word (read-only).\\
+        \hline
+    \end{tabular}
+    \caption{HW\_OTP\_DATA}
+    \label{tab:hwotpdata}
+\end{table}
+
+\section{SEEPROM} \label{sec:seeprom}
+In addition to the OTP memory, there is also a 64-byte SEEPROM memory, Atmel AT93C56 model. This memory is electrically programmable and contains keys that, due to their size, did not fit in the OTP, as well as other miscellaneous data that are rewritten, such as the random number generation seed. This memory is accessible and rewritable via the \hyperref[sec:gpios]{GPIO} pin registers.

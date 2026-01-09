@@ -1,0 +1,56 @@
+The Nintendo Wii console makes extensive use of cryptography to ensure the confidentiality, integrity, and authenticity of the operations it performs and the secure management of \hyperref[sec:titulos]{titles}. It features several cryptographic engines to hardware-accelerate operations for the AES and SHA-1 algorithms. There is no engine for performing RSA operations, as this algorithm is used less frequently and is executed exclusively in software.
+
+Below, we describe all the keys involved in achieving these operations.
+
+\section{Symmetric Keys}
+Symmetric keys are shared secrets, making them critical components for the security of any system. On the Nintendo Wii, all symmetric encryption and decryption operations are performed using AES-128-CBC, meaning the keys are 16 bytes long and the cipher mode is block-based.
+
+\subsection{Common Key} \label{sec:commonkey}
+The \textbf{common key} is used to decrypt the title key found in common \hyperref[sec:ticket]{e-Tickets}. It is stored in a small read-only One Time Programmable (OTP) memory. It is also \textit{hardcoded} in the IOS binary, specifically in its data segment, which is a poor design choice and a potential security issue. IOS falls back to its own hardcoded key if, for some reason, it cannot find it in the OTP memory, which appears to be related to the manufacturing process. Knowing the common key grants the ability to decrypt and read the contents of nearly all system titles, though it does not allow modification or execution of new code due to the presence of digital signatures. For this reason, it is one of the most important keys and can be considered the master key for encryption.
+
+There is additionally a second common key on NTSC-K (Korea) region consoles, and a third one in Wii U's backward compatibility mode. Titles exclusive to these systems use new encryption keys, so there is a field in the e-Ticket to determine which one should be used.
+
+\subsection{SD Key}
+The \textbf{SD key} is located, like the common key, in the IOS kernel, making it known to all Wii consoles, though in this case the key is not stored anywhere else. IOS uses this key to encrypt and decrypt \textit{savefiles} when the user transfers them to or from an SD card via the system menu. The goal is to add a layer of obfuscation to prevent analysis of save files and potential introduction of \textit{exploits}. The result is a file named \textbf{\texttt{data.bin}}. This file is in turn signed using the \hyperref[sec:ngkey]{NG key}. When the user attempts to transfer this file back to a console different from the one it originated from, it will decrypt without issue, since the SD key is present in all functional IOS instances.
+
+Additionally, the SD key is also used to encrypt the \textbf{headers} of titles when they are similarly transferred to a removable device. The title content itself is encrypted using a different key, the \hyperref[sec:prngkey]{PRNG key}. The resulting file is named \textbf{\texttt{content.bin}}.
+
+There is also an \textbf{initialization vector} used in the encryption/decryption operations for the \textbf{headers} of \texttt{data.bin} and \texttt{content.bin}, and a constant known as the \textbf{MD5 blanker}, which is a binary string included in the headers of save files and later replaced with the MD5 fingerprint of the header itself. Both are located within the system menu binary.
+
+\subsection{NAND Key} \label{sec:clavenand}
+The \hyperref[sec:filesystem]{file system} on the flash memory is encrypted to prevent an attacker from reading it via a hardware device, which is a necessary security measure to block external access to protected system files. This is done using the \textbf{NAND key}, which, unlike the previously described keys, is unique and different for each console. Each NAND key is written during manufacturing into the \hyperref[sec:otp]{OTP} memory.
+
+\subsection{PRNG Key} \label{sec:prngkey}
+The \textbf{PRNG (Pseudo-Random Number Generator) key} is also stored in the same OTP memory as the others and serves a dual purpose. First, it acts as a seed for pseudo-random number generation by IOS. Second, it is used for encrypting titles when they are moved to removable devices (unlike \textit{savefiles}, which, as noted, are encrypted with the SD key). The result is the \texttt{content.bin} file, whose \textbf{header} is encrypted with the SD key. This ensures that only the console that transferred them can read them back, since the PRNG key is another per-console unique key.
+
+\section{Asymmetric Keys}
+Most asymmetric keys found on the console are public keys included in certificates. Public keys are not sensitive, so they do not need to be hidden like symmetric keys. Different algorithms are used, primarily RSA with varying key sizes, as well as ECDSA, an elliptic curve cryptography algorithm.
+
+\subsection{Certificates} \label{sec:certkeys}
+\textbf{Certificates} are serialized structures containing a public key. These keys are used to verify the authenticity and integrity of various elements through \hyperref[sec:certs]{certificate chains}. The chains are traversed from bottom to top until reaching the root certificate, which must be protected from modification since it verifies all others and is considered the embodiment of a trusted source.
+
+There are several certificate chains to verify that software running on the system comes from a legitimate source authorized by Nintendo. For \hyperref[sec:titulos]{disc applications}, the chain is verified by the disc drive (DI) each time a new disc is inserted. However, for \hyperref[sec:titulos]{NAND applications}, the certificate chain is only checked at the time of \hyperref[sec:titulos]{title} installation. Thus, we can assert that the chain of trust for software is broken, as the system will eventually execute whatever is on flash memory without re-verifying its authenticity.
+
+Additionally, several standard X.509 certificate chains are used for secure TLS communications.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{images/ssl_certs.png}
+\caption{\label{fig:sslcerts}TLS Certificates}
+\end{figure}
+
+All certificates in the chains discussed in this subsection use RSA signatures, with sizes varying by case.
+
+\subsection{NG Key} \label{sec:ngkey}
+There is also another certificate chain that verifies save files and titles transferred to removable devices (\texttt{data.bin} and \texttt{content.bin}, respectively). The keys in this chain use the Elliptic Curve Digital Signature Algorithm (ECDSA). During transfer, the console dynamically generates an application certificate (\hyperref[sec:certs]{AP}) that it then signs with a private key stored in the same OTP memory discussed earlier. This key is called the \textbf{NG key} and is unique per console, so files signed with it unequivocally identify the originating system. Its corresponding NG public key is not stored anywhere but can be derived due to elliptic curve properties. The resulting NG certificate, along with the dynamic AP certificate, are concatenated in plaintext in the \textit{footer}. In turn, the NG certificate is signed, and its chain can be traversed up to the root certificate, just like title chains. Thus, any file transferred externally can be verified upon return as coming from a legitimate system by any console.
+
+The NG key is also used to recover the title key in particular \hyperref[sec:ticket]{e-Tickets}, since, as mentioned, it uniquely identifies a console.
+
+The NG key and the HMAC key overlap: the last 2 bytes of the former are also the beginning of the latter.
+
+\section{Other}
+
+\subsection{HMAC Key} \label{sec:clavehmac}
+The \textbf{HMAC key} is a constant used in generating a SHA-1-based \textit{hash} of flash memory clusters. Like the other keys, it is stored in OTP memory. Knowing this constant is necessary to generate the correct \textit{hash}, which is stored in each cluster's metadata and used to self-verify that memory contents have not been tampered with externally.
+
+The NG key and HMAC key overlap: the last 2 bytes of the former are also the beginning of the latter.

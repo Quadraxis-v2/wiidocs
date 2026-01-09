@@ -1,0 +1,75 @@
+IOP-OS, commonly known as IOS, is the name of the firmware designed by the California-based company BroadOn to run on the IOP. It is an operating system written expressly for the machine, meaning it is not based on Linux, Unix, or any other known system.\cite{25c3} Despite this, several features in IOS are analogous to those in Linux, mostly in the file system, which will be described later. Two main advantages are considered in creating a custom system rather than adapting an existing one:
+\begin{itemize}
+    \item A notable improvement in \textbf{security}, since open-source software systems whose vulnerabilities are public are not used. For example, an attacker targeting a Linux-based system would have it easy to plan an intrusion, as they would only need to discover the Linux kernel version used by the system in question and then consult one of the public databases that compile security flaws for each kernel version.
+    \item An advantage in \textbf{performance}, since the architecture of this embedded computer benefits from code written expressly for it. It is common in embedded systems for programs to run directly on the processor, without any operating system acting as an intermediary. This is even more important in the case of a video game console, as performance is one of the variables users value above all. This is the case for the main CPU, Broadway; unlike the IOP, the software that runs does so directly on the processor. However, the IOP must perform security tasks and device control, and although there are embedded systems that run Linux, this is neither common nor optimal for performance reasons.
+\end{itemize}
+
+The main tasks of IOS are two: managing security and controlling access to the system's peripherals.\cite{25c3}
+
+\section{Security} \label{sec:iosseguridad}
+The primary reason for the existence of the IOP and, therefore, IOS, is to add a higher layer of security to the system.\cite{copetti-wii} By residing on a separate processor, the system's critical security functions are harder for a potential attacker to access, as they would have to breach several barriers. In a common computer, an attacker generally first needs to gain access to the user mode of CPU operation execution. To do this, they must exploit some kind of \textit{exploit} in one of the applications running at that time to serve as an entry point to execute their own code or instructions. Once achieved, it is typical for the attacker to seek to elevate their privileges in the system, accessing resources protected by the operating system. In the case of the Nintendo Wii, the user interacts with applications running on the Broadway. This processor does not run an operating system, so any application has access to supervisor mode instructions of the CPU, but thanks to the architecture based on a secure processor \cite{patent:20050132217} like the IOP, an attacker who successfully intrudes on the main CPU would remain isolated within it, without the ability to access protected files or use the console's peripherals at will. To do so, they would first need to find a way to access the IOP's user space and, finally, the kernel. Additionally, the IOS kernel is loaded into an internal SRAM of the Hollywood chip, separate from main memory. IOS modules run in main RAM, for which 12 to 16 MiB from the top of MEM2 are reserved and protected, and Broadway cannot see or touch them directly, preventing alteration of security functions at runtime. The IOS security layer means the IOP effectively acts as a sort of internal firewall, managing secure access to devices, but without directly supervising Broadway activities. IOS does monitor system calls made from Broadway, but a vague implementation of this exchange could lead to critical vulnerabilities in the system (see \hyperref[sec:esdiverify]{\texttt{ES\_DiVerify}}).
+
+\section{IOS API} \label{sec:iosapi}
+It is IOS that contains the drivers for all system peripherals (flash memory, USB, cryptographic engines...). IOS offers a set of APIs to access and handle these devices, accessible through a system call mechanism. The various devices are registered in the kernel to handle requests (also via a call) and create queues where such requests are stored, which can come from other IOS processes or from applications on the main CPU. From this point, devices become accessible from the \texttt{/dev} directory of the file system, where, as in Linux, there are a series of special files known as device files, one for each device, on which calls to the desired driver must be made.\cite{25c3}\cite{wiibrew}
+
+In this way, processes and peripherals can communicate with each other through requests to the IOS kernel. The inter-processor communication interface (see next section) that connects the IOP to Broadway is used to transmit these requests and their responses, which work exactly the same, since from IOS's point of view, they come from a process like any other (the PPCBOOT process). Among the utilities found in system calls are sending commands to devices, managing thread concurrency, allocating memory, and performing cryptographic operations. Not all calls are available to all processes; the kernel reserves some for itself, mainly those concerning modification of process permissions.
+
+\section{IOS Modules} \label{sec:modulos}
+IOS modules are ELF (\textit{Executable and Linkable Format}) executables, a standard executable format widely used in Unix systems. The ELF format is cross-platform, supports multiple word sizes, Endian types, and instruction sets, making it suitable for the Big-Endian ARM processor that is the IOP. The IOS kernel is also an ELF, but preceded by a header and a small preloader.
+
+Older versions of IOS are monolithic; modules are contained in the same kernel binary. The rest of the versions take advantage of the ability to share \hyperref[sec:contenidos]{title contents} to share most of their modules and save space in NAND flash memory.
+
+Broadly speaking, each module corresponds to a process within IOS. Each module can register several devices in \hyperref[sec:/dev]{/dev}, granting access to them through the \hyperref[sec:iosapi]{IOS API}.\cite{25c3}\cite{wiibrew}\cite{euskal16}
+
+\begin{itemize}
+    \item FFS:
+    \item ES:
+    \item DI:
+\end{itemize}
+
+\section{IOS Versions} \label{sec:iosversions}
+A notable feature of how IOS is conceived is that there is not just one copy of the system software in the file system, but a whole series of different IOS versions stored in folders within the \hyperref[sec:/title]{\texttt{/title}} directory. Each such folder contains an IOS, and its name is a hexadecimal number. Thus, the different IOS are referenced by their folder number, known as the \textit{slot}, and in this way we can talk about IOS9, IOS58, or IOS80, for example. It is known that IOS can be installed in \textit{slots} 1 to 255, as this is the range checked by the \hyperref[sec:modulos]{ES module} of IOS itself when it needs to restart. Additionally, \textit{slot} 2 contains the system menu, and \textit{slots} 256 and 257 contain software different from IOS: the so-called \hyperref[sec:bcmios]{BC and MIOS}. Not all IOS exist within the range, meaning not all \textit{slots} contain an IOS. An unmodified console normally contains around 40 IOS, depending on the system version it is in. Furthermore, an IOS in a higher \textit{slot} is not necessarily a more advanced version or with more features than one in a lower \textit{slot}. In fact, not all IOS have functionality; some are the so-called \hyperref[sec:stubios]{\textit{Stub IOS}}.
+
+It is important not to confuse the IOS \textit{slot}, which in this section we refer to as version, with the actual revision number of each IOS, found in the \hyperref[sec:tmd]{TMD}. Each IOS in a \textit{slot} can be updated individually to fix bugs or add improvements, although precisely the reason for the existence of multiple IOS versions is to ``freeze'' the system in specific versions for fear of breaking functionality with games or applications specifically refined for them.\cite{delroth}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{images/ios_dir.png}
+\caption{\label{fig:iosdir}Some IOS slots}
+\end{figure}
+
+Each executable title on the PowerPC needs a specific IOS version to function. Applications have a way to notify at startup the IOS version they need to run (see \hyperref[sec:tmd]{Title Meta-Data}) and, after verification, an IOS reload occurs via a system call from the kernel, which replaces itself with the one indicated in the application. There are indications that each IOS version broadly corresponds to a version of Nintendo's developer SDK. For example, applications released around the same dates usually need the same IOS versions, suggesting they were compiled with the same SDK version. Like the IOP, the existence of IOS was kept secret even from application developers, with vague references in the SDK to its operation as ``\textit{Revolution OS}'' (an SDK library) or ``I/O bridge'' (a slight reference to peripheral management by the IOP).
+
+Nevertheless, the sometimes slight differences between each IOS version mean applications can often run without issues on IOS different from their original \textit{slot}. But being so similar, it would be a waste of space to have full versions of each IOS in secondary storage, especially considering the machine's limited storage. To mitigate this, and thanks to its modular structure, IOS has the ability to share its modules, so only the kernel and version-specific modules occupy space. These shared modules are stored in the \hyperref[sec:/shared2]{\texttt{/shared2}} directory of the file system.
+
+As expected, Nintendo Wii consoles do not come with all IOS versions in their file system from the factory, as IOS continued to be maintained and updated in parallel with the SDK throughout the system's lifecycle, incorporating new functions to improve performance or better utilize hardware (for example, only IOS58 contains the USB 2.0 driver, while the rest of IOS only have USB 1.0). Therefore, the ability to add new IOS to existing ones becomes necessary.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{images/soap_update.png}
+\caption{\label{fig:soapupdate}SOAP update messages}
+\end{figure}
+
+There are 2 official ways to add IOS to the system, via a system update or when launching a disc application. When performing a \textbf{system update}, the system sends a request via an encrypted SOAP request (through TLSv1) to the update server. This request will detail the system menu revision number, its corresponding IOS, and \hyperref[sec:bootwii]{boot2}. Subsequently, the server response will include a list with the IOS versions it has and their revision numbers, as well as those of the mentioned boot2 and system menu. The Wii console will proceed to download from the server those titles not present in its system via HTTP GET requests.
+
+The second way to add or update IOS is when launching a \textbf{disc application}. Most games contain an update partition (called ``UPDATE''), in addition to the main partition (``DATA'') and, sometimes, an optional partition including some additional installable application (``CHANNEL''). The application will not start until necessary updates have occurred, thus ensuring the application can run without issues. The update partition contains a manifest named \textit{\_\_update.inf} listing the versions and revision numbers of the IOS it contains and, where applicable, the system menu and boot2.
+
+\section{Stub IOS} \label{sec:stubios}
+It was previously noted how, to save space, IOS can use modules shared across different kernel versions. Thus, each IOS version generally has a size between 0.5 and 1.5 MiB, depending on the number of modules it shares. This amount may seem low, but it is a significant saving relative to the system's total 512 MiB memory.
+
+Another action taken throughout the console's lifecycle to save space was replacing IOS that became obsolete due to higher revisions with non-functional ones: the so-called \textit{stub IOS}. These are IOS stripped of all functionality and given a revision number higher than the IOS they replace; this way, said IOS can be ``updated'' to a nearly empty version. Specifically, \textit{stub IOS} consist only of:
+\begin{itemize}
+    \item A proprietary content that only contains a tag with the date and the name of who generated it.
+    \item Two shared contents, which differ depending on the IOS they are based on.
+\end{itemize}
+
+As mentioned in the \hyperref[sec:iosversions]{previous section}, some IOS are generated specifically for certain applications. When these applications are updated and need new functions, or are compiled with a higher SDK version, the IOS they depended on becomes redundant, and \textit{stub IOS} are a useful tool to recover some of the space occupied by the full IOS. In most cases, this application is the system menu, which is the piece of software that has received the most updates over the years. Upon an update, the system menu often updates along with the IOS it depended on, turning the previous one into a \textit{stub} and simultaneously installing a new full IOS to service the menu. This change will be reflected in the \hyperref[sec:tmd]{TMD}.
+
+Another use of \textit{stub IOS} is as anti-piracy tools, due to the custom of installing modified IOS in certain \textit{slots} as tools to bypass system security. In certain updates, some \textit{stub IOS} were placed in several \textit{slots} where \textit{custom IOS} (modified IOS) were commonly found, thus overwriting them. However, due to the number of available \textit{slots} and the ease of overwriting them, this did not end up being a very effective tool.
+
+\section{BC and MIOS} \label{sec:bcmios}
+There are 2 additional pieces of software that participate in the backward compatibility mode with GameCube applications.
+
+The first is \textbf{BC}, a program launched by the system menu when the user inserts a GameCube optical disc and starts the application. At that moment, BC, located in \textit{slot} 256 of \texttt{/title}, replaces IOS on the IOP and prepares the system for application execution with reduced capabilities; that is, with decreased CPU and GPU frequencies, additional memory protected, and peripheral subsystems turned off. Thus, BC acts as a \textit{bootloader} for the system's backward compatibility mode.
+
+BC loads \hyperref[sec:bootwii]{\textit{boot2}}, which in turn gives way to \textbf{MIOS} (Mini IOS), a special IOS that performs a reduced number of functions during GameCube application execution. MIOS occupies \textit{slot} 257 and mainly handles detecting presses of the console's front buttons, POWER and RESET, and performing necessary actions. It also applies video patches in memory to certain select GameCube applications. Finally, it contains a copy of the Nintendo GameCube \textit{bootrom}, necessary due to the presence in it of several character fonts used by some applications.
