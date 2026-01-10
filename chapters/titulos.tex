@@ -1,239 +1,239 @@
-Applications of different types that can be executed on the console are generically designated by the term "titles". Not all applications are the same; for example, they can be stored in secondary memory (flash memory) or tertiary memory (optical discs), or they can have been designed to run on the Broadway or the IOP. Whatever their differences, all applications share certain characteristics and the same management, installation, uninstallation, and signing system, which we will detail below. We refer to these software packages in general as "titles", since \hyperref[sec:/title]{\texttt{/title}} is the name of the file system directory where those applications stored in secondary memory are kept.
+Las aplicaciones de distinto tipo que pueden ser ejecutadas en la consola se designan con el término genérico "títulos". No todas las aplicaciones son iguales; por ejemplo, pueden estar almacenadas en memoria secundaria (la memoria flash) o en memoria terciaria (discos ópticos), o pueden haber sido diseñadas para ser ejecutadas en el Broadway o el IOP. Seas cuales sean sus diferencias, todas las aplicaciones comparten ciertas características y un mismo sistema de gestión, instalación, desinstalación y firmado, que detallaremos a continuación. Nos referimos a estos paquetes de software en general como "títulos", dado que \hyperref[sec:/title]{\texttt{/title}} es el nombre que toma el directorio del sistema de ficheros en el que se almacenan aquellas aplicaciones que lo hacen en memoria secundaria.
 
-Among the categories to which each piece of software can belong, we can broadly find the following. For a more detailed classification, see \hyperref[sec:tid]{Title ID}.
+De entre las categorías a las que puede pertenecer cada pieza de software, podemos encontrar, a grandes rasgos, las siguientes. Para una clasificación más pormenorizada, ver \hyperref[sec:tid]{Title ID}.
 \begin{itemize}
-    \item \textbf{Disc applications:} applications distributed on optical discs (Wii Optical Discs) and read by the console's drive. Usually games, though in some cases certain companies have developed and distributed their own applications on this medium.
-    \item \textbf{NAND applications:} applications stored in the system's NAND flash memory. They are simpler than disc applications and can be updated via the internet. Some have an additional security layer by being tied to a specific console (see \hyperref[sec:ticket]{e-Ticket}).
-    \item \textbf{IOS and variants:} the small operating system that runs on the \hyperref[sec:iop]{IOP}. This category also includes the so-called MIOS, cIOS, and Stub IOS.
-    \item \textbf{System Menu:} the main system interface, the first screen the user sees when turning on the console. It handles saved game management, option configuration, main software updates, and also serves as an application \textit{launcher}.
-    \item \textbf{DLCs (Downloadable Contents):} paid additional contents downloaded from the internet that add new features to disc or NAND applications.
+    \item \textbf{Aplicaciones de disco:} son aplicaciones que se distribuyen en discos ópticos (Wii Optical Discs) y son leídas por la unidad lectora de la consola. Habitualmente son juegos, aunque en algunos casos ciertas empresas han desarrollado y distribuido sus propias aplicaciones en dicho soporte.
+    \item \textbf{Aplicaciones NAND:} son aplicaciones que se almacenan en la memoria NAND flash del sistema. Son más simples que las aplicaciones de disco, y pueden ser actualizadas a través de internet. Algunas de ellas tienen una capa de seguridad adicional al estar atadas a una consola específica (ver \hyperref[sec:ticket]{e-Ticket}).
+    \item \textbf{IOS y variantes:} es el pequeño sistema operativo que se ejecuta en el \hyperref[sec:iop]{IOP}. Asimismo se incluyen en esta categoría los llamados MIOS, cIOS y Stub IOS.
+    \item \textbf{Menú del sistema:} es la interfaz principal del sistema, la primera pantalla que visualiza el usuario al encenderse éste. Tiene funciones de gestión de partidas guardadas, configuración de opciones, actualización del software principal y también funciona como \textit{launcher} (lanzador) de aplicaciones.
+    \item \textbf{DLCs (Downloadable Contents):} son contenidos adicionales de pago que se descargan de internet y añaden funciones nuevas a las aplicaciones de disco o aplicaciones NAND.
 \end{itemize}
 
-All the above categories are titles, and as such consist of 4 main elements: the \textit{TMD} (\textit{Title Meta-Data}), the \textit{ticket} or \textit{e-Ticket}, certificate chains, and contents. Let's examine them below.
+Todas las categorías anteriores son títulos, y como tal se componen de 4 elementos principales: el \textit{TMD} (\textit{Title Meta-Data}), el \textit{ticket} o \textit{e-Ticket}, las cadenas de certificados y los contenidos. Veámoslas a continuación.
 
 \section{Title Meta-Data} \label{sec:tmd}
-The \textit{Title Meta-Data}, simply abbreviated as \textit{TMD}, is a serialized structure containing general information about a title and how and with what permissions it should be executed. The TMD mainly describes a specific revision of the title and also ensures content integrity by providing their corresponding \textit{hashes}. It appears as a file named ``\textit{title.tmd}'' and is stored in the title's \textit{home} directory, which hangs from \texttt{/title}. Its information is binary and encoded in Big Endian, as both system processors are.
+El \textit{Title Meta-Data}, abreviado simplemente como \textit{TMD}, es una estructura serializada que contiene información de carácter general sobre un título y sobre cómo y con qué permisos debe ejecutarse. El TMD principalmente se encarga de describir una revisión concreta del título, y también asegura la integridad de los contenidos aportando sus correspondientes \textit{hashes}. Aparece como un fichero de nombre ``\textit{title.tmd}'' y es almacenado en el directorio \textit{home} del título, el cual cuelga de \texttt{/title}. Su información es de carácter binario y está codificado en Big Endian, como son sendos procesadores del sistema.
 
-The TMD is not encrypted but is \hyperref[sec:certkeys]{signed} with RSA-2048 to prevent modification. This signature is located at the top of it and can be verified through its \hyperref[sec:certs]{certificate chain}.
+El TMD no está encriptado, pero está \hyperref[sec:certkeys]{firmado} con RSA-2048 para evitar su modificación. Dicha firma se ubica en la parte superior del mismo y puede verificarse mediante su \hyperref[sec:certs]{cadena de certificados}.
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{images/ios_versions.png}
-\caption{\label{fig:iosversions}IOS versions}
+\caption{\label{fig:iosversions}Versiones de IOS}
 \end{figure}
 
-Some of the most important fields in the TMD are:
+Algunos de los campos más importantes que aparecen en el TMD son:
 \begin{itemize}
-    \item The \textbf{signature} and \textbf{signature type}, which is always RSA-2048 with SHA-1. Additionally, the \textbf{certificate issuer} field appears, indicating the public certificate with which the signature can be verified.
-    \item The \textbf{system version}, which is none other than the IOS version (the \textit{slot}) that must be used to execute the title.
-    \item The \textbf{\textit{Title ID} (TID)}, a unique identifier for the title. It is used to set user permissions in the file system.
-    \item The \textbf{\textit{Group ID} (GID)}, a unique 2-byte identifier for the group to which the title belongs. Like the TID, it is used to set permissions in the file system. Groups correspond to developer or publisher companies, so titles from the same company can access each other's \textit{home} directories and files, thus creating interactions between them.
-    \item The \textbf{region} to which the title belongs, which can be PAL (Europe and Australia), NTSC-U (North America), NTSC-J (Japan), NTSC-K (South Korea), or region-free. An unmodified Nintendo Wii will only allow execution of titles matching its manufacturing region or region-free titles.
-    \item The \textbf{age rating} of the title, related to the parental control mechanism. The system will not allow execution of titles with a rating higher than permitted by the user.
-    \item The \textbf{access rights}, a flag field where special permissions can be set for the title granting direct Broadway access to hardware normally reserved for the IOP.
-    \item The \textbf{title revision}, the specific version number so the system can know if the title needs updating at some point.
-    \item \textbf{Content metadata}, \hyperref[sec:cmd]{metainformation} for each content comprising the title.
+    \item La \textbf{firma} y el \textbf{tipo de firma}, que siempre es RSA-2048 con SHA-1. Además, también aparece el campo \textbf{emisor del certificado}, que indica el certificado público con el que se puede verificar la firma.
+    \item La \textbf{versión del sistema}, que no es ni más ni menos que la versión de IOS (el \textit{slot}) que debe usarse para poder ejecutar el título.
+    \item El \textbf{\textit{Title ID} (TID)}, un identificador único para el título. Se utiliza para establecer los permisos de usuario en el sistema de ficheros.
+    \item El \textbf{\textit{Group ID} (GID)}, un identificador único de 2 bytes para el grupo al que pertenece el título. Al igual que el TID, se utiliza para establecer los permisos en el sistema de ficheros. Los grupos corresponden a las empresas desarrolladoras o distribuidoras de los títulos, de modo que títulos que pertenecen a la misma empresa pueden acceder a los directorios \textit{home} y a los archivos de los demás títulos de la misma, y así crear interacciones entre éstos.
+    \item La \textbf{región} a la que pertenece el título, que puede ser PAL (Europa y Australia), NTSC-U (Norteamérica), NTSC-J (Japón), NTSC-K (Corea del Sur) o región libre. Una Nintendo Wii sin modificar tan sólo permitirá ejecutar aquellos títulos que correspondan a su región de fabricación, o títulos de región libre.
+    \item La \textbf{clasificación por edades} del título, relacionado con el mecanismo de control parental. El sistema no permitirá ejecutar títulos con una clasificación superior a la que haya sido permitida por el usuario.
+    \item Los \textbf{derechos de acceso}, un campo de banderas donde se pueden establecer permisos especiales al título que otorgan acceso directo al Broadway a hardware normalmente reservado para el IOP.
+    \item La \textbf{revisión del título}, el número de versión específico de modo que el sistema pueda saber si el título tiene que ser actualizado en algún momento.
+    \item \textbf{Metadatos de los contenidos}, \hyperref[sec:cmd]{metainformación} de cada contenido que conforma el título.
 \end{itemize}
 
-Additionally, there is a simplified structure called TMDView, a small version with some of the most relevant TMD fields, returned as a result of some system calls to the \hyperref[sec:modulos]{ES module}. This structure is the external interface of the TMD, i.e., the part ES allows other processes to view.
+Adicionalmente existe una estructura simplificada llamada TMDView, que es una versión pequeña con algunos de los campos más relevantes del TMD, la cual es devuelta como resultado de algunas llamadas al sistema al \hyperref[sec:modulos]{módulo ES}. Esta estructura es la interfaz externa del TMD, es decir, la parte que ES permite visualizar a otros procesos.
 
 \subsection{Title ID} \label{sec:tid}
-As mentioned, the \textit{Title ID} (TID) is an identifier used by the title as a username in the file system for the system to set its corresponding permissions. This identifier is assigned during development and review by Nintendo. Let's examine in more detail how TIDs are formed and their meaning.
+Como se ha comentado, el \textit{Title ID} (TID) es un identificador que utiliza el título como nombre de usuario en el sistema de ficheros para que el sistema establezca sus permisos correspondientes. Este identificador es asignado durante el proceso de desarrollo y revisión por parte de Nintendo. Veamos con más detenimiento el cómo se forman los TIDs y su significado.
 
-The \textit{Title ID} is a 64-bit value divided into 2 halves: the \textit{High Title ID} (the 32 most significant bits) and the \textit{Low Title ID} (the rest).
+El \textit{Title ID} es un valor de 64 bits que se divide en 2 mitades: el \textit{Title ID Alto} (los 32 bits más significativos) y el \textit{Title ID Bajo} (el resto).
 
-The \textbf{\textit{High Title ID}} indicates the title category, which can be one of those shown in the corresponding \hyperref[tab:tidhigh]{table}.
+El \textbf{\textit{Title ID Alto}} indica la categoría del título, que puede ser alguna de las que se muestran en el cuadro \hyperref[tab:tidhigh]{correspondiente}.
 
 \begin{center}
 \begin{tabular}{ | s | m{11cm} | } \rowcolor{lightgray}
 \hline
-\textbf{High Title ID} & \textbf{Meaning} \\
+\textbf{Title ID Alto} & \textbf{Significado} \\
 \hline
-\texttt{0x00000001} & Essential system titles (IOS and variants, boot2, and system menu).\\
+\texttt{0x00000001} & Títulos esenciales del sistema (IOS y variantes, boot2 y menú del sistema).\\
 \hline
-\texttt{0x00010000} & Disc applications that do not install NAND applications (no \textit{CHANNEL} partition). Also used by \textit{CHANNEL} and \textit{UPDATE} partitions themselves.\\
+\texttt{0x00010000} & Aplicaciones de disco que no instalan aplicaciones NAND (no tienen partición \textit{CHANNEL}). También es utilizado por las propias particiones \textit{CHANNEL} y las particiones de actualización \textit{UPDATE}.\\
 \hline
-\texttt{0x00010001} & Downloadable NAND applications from the internet.\\
+\texttt{0x00010001} & Aplicaciones NAND descargables de internet.\\
 \hline
-\texttt{0x00010002} & System NAND applications (preinstalled).\\
+\texttt{0x00010002} & Aplicaciones NAND del sistema (preinstaladas).\\
 \hline
-\texttt{0x00010004} & Disc applications that do install NAND applications (have \textit{CHANNEL} partition) and those NAND applications.\\
+\texttt{0x00010004} & Aplicaciones de disco que sí instalan aplicaciones NAND (sí tienen partición \textit{CHANNEL}) y dichas aplicaciones NAND.\\
 \hline
-\texttt{0x00010005} & DLCs (downloadable contents).\\
+\texttt{0x00010005} & DLCs (contenidos descargables).\\
 \hline
-\texttt{0x00010008} & Hidden NAND applications (applications not visible from the system menu).\\
+\texttt{0x00010008} & Aplicaciones NAND ocultas (aplicaciones que no se ven desde el menú del sistema).\\
 \hline
 \end{tabular}
-\captionof{table}{Possible values of the High Title ID}
+\captionof{table}{\text{Posibles valores del Title ID Alto}}
 \label{tab:tidhigh}
 \end{center}
 
-The \textit{\textbf{Low Title ID}} is the 32 least significant bits of the TID. For essential system titles, i.e., IOS and the system menu, this number is the \textit{slot} in which they are installed. For other title categories, its value can always be read as ASCII characters. Of the resulting 4 characters:
+El \textit{\textbf{Title ID Bajo}} son los 32 bits menos significativos del TID. En el caso de los títulos esenciales del sistema, es decir, IOS y el menú del sistema, esta cifra es el \textit{slot} en el que están instalados. En cuanto a las demás categorías de títulos, su valor siempre puede leerse como caracteres ASCII. De los 4 caracteres resultantes:
 \begin{itemize}
-    \item The first letter is the \textbf{system code}, indicating the original system from which the title comes, whether Wii, GameCube, or one of the \textit{retro} systems whose titles are available on the console.
-    \item The two middle letters are the \textbf{specific title code}, arbitrarily assigned to each title.
-    \item The last letter is the \textbf{region code}, indicating the specific region or country to which the title belongs.
+    \item La primera letra es el \textbf{código del sistema}, e indica el sistema original del que proviene el título, ya sea Wii, GameCube o alguno de los sistemas \textit{retro} cuyos títulos están disponibles para la consola.
+    \item Las dos letras intermedias son el \textbf{código específico} del título, las cuales son asignadas de forma arbitraria a cada título.
+    \item La última letra es el \textbf{código de región}, e indica la región o el país específico al que pertenece el título.
 \end{itemize}
 
-Some examples are shown below:
+Se muestran algunos ejemplos a continuación:
 
 \vspace{0.5cm}
 
 \begin{itemize}
     \item \textbf{Mario Kart Wii} (\textit{title ID}: \texttt{0x00010004524D4350})
     \begin{itemize}
-        \item \textbf{\textit{High Title ID}}\\
-        \texttt{0x00010004}: disc application with \textit{CHANNEL} partition
-        \item \textbf{\textit{Low Title ID}}\\
+        \item \textbf{\textit{Title ID Alto}}\\
+        \texttt{0x00010004}: aplicación de disco que tiene partición \textit{CHANNEL}
+        \item \textbf{\textit{Title ID Bajo}}\\
         \texttt{0x524D4350 = RMCP}
         \begin{itemize}
-            \item \texttt{R}: Wii optical disc 
-            \item \texttt{MC}: application-specific code
-            \item \texttt{P}: PAL region
+            \item \texttt{R}: disco óptico Wii 
+            \item \texttt{MC}: código específico de la aplicación
+            \item \texttt{P}: región PAL
         \end{itemize}
     \end{itemize}
     \item \textbf{Super Mario Bros. (NES)} (\textit{title ID}: \texttt{0x0001000146414745})
     \begin{itemize}
-        \item \textbf{\textit{High Title ID}}\\
-        \texttt{0x00010001}: downloadable NAND application from the internet
-        \item \textbf{\textit{Low Title ID}}\\
+        \item \textbf{\textit{Title ID Alto}}\\
+        \texttt{0x00010001}: aplicación NAND descargable de internet
+        \item \textbf{\textit{Title ID Bajo}}\\
         \texttt{0x46414745 = FAGE}
         \begin{itemize}
-            \item \texttt{F}: NES application
-            \item \texttt{AG}: application-specific code
-            \item \texttt{E}: NTSC-U region
+            \item \texttt{F}: aplicación de NES
+            \item \texttt{AG}: código específico de la aplicación
+            \item \texttt{E}: región NTSC-U
         \end{itemize}
     \end{itemize}
     \item \textbf{Phoenix Wright: Ace Attorney (DLC)} (\textit{title ID}: \texttt{0x0001000577475353})
     \begin{itemize}
-        \item \textbf{\textit{High Title ID}}\\
-        \texttt{0x00010005}: downloadable content
-        \item \textbf{\textit{Low Title ID}}\\
+        \item \textbf{\textit{Title ID Alto}}\\
+        \texttt{0x00010001}: contenido descargable
+        \item \textbf{\textit{Title ID Bajo}}\\
         \texttt{0x77475353 = wGSS}
         \begin{itemize}
-            \item \texttt{w}: Wii downloadable content
-            \item \texttt{GS}: application-specific code
-            \item \texttt{S}: Spain
+            \item \texttt{w}: contenido descargable de Wii
+            \item \texttt{GS}: código específico de la aplicación
+            \item \texttt{S}: España
         \end{itemize}
     \end{itemize}
     \item \textbf{IOS 37} (\textit{title ID}: \texttt{0x0000000100000025})
     \begin{itemize}
-        \item \textbf{\textit{High Title ID}}\\
-        \texttt{0x00000001}: system software
-        \item \textbf{\textit{Low Title ID}}\\
+        \item \textbf{\textit{Title ID Alto}}\\
+        \texttt{0x00000001}: software del sistema
+        \item \textbf{\textit{Title ID Bajo}}\\
         \texttt{0x00000025 = 37d}
     \end{itemize}
 \end{itemize}
 
-\subsection{Content Metadata} \label{sec:cmd}
-The final section of the TMD contains information about the \hyperref[sec:contenidos]{contents}. At the end of the main header, we can find the \textbf{number of contents} comprising the title, as well as the index of the \textbf{boot content}, which is the content holding the application's main executable. After this, there is a \textbf{list of content metadata}. For each content, it includes:
+\subsection{Metadatos de los contenidos} \label{sec:cmd}
+La sección final del TMD contiene información sobre los \hyperref[sec:contenidos]{contenidos}. Al final de la cabecera principal, podemos encontrar el \textbf{número de contenidos} que componen el título, así como el índice del \textbf{contenido de arranque}, el cual es el contenido que posee el ejecutable principal de la aplicación. Terminada ésta, se encuentra una \textbf{lista de metadatos} de los contenidos. Para cada contenido, se incluye:
 \begin{itemize}
-    \item The \textbf{content ID}, a hexadecimal number that is the file name.
-    \item The \textbf{index}, a virtual identifier for each content within the same title, used internally by IOS.
-    \item The \textbf{content type}, which can be proprietary content, shared content, or DLC, among others.
-    \item Finally, the \textbf{SHA-1 hash} of the \textbf{decrypted} content. This allows IOS to verify content integrity and authorship, due to the signature in the TMD's main header.
+    \item El \textbf{ID} del contenido, un número hexadecimal que es el nombre del archivo.
+    \item El \textbf{índice}, un identificador virtual para cada contenido dentro de un mismo título, utilizado internamente por IOS.
+    \item El \textbf{tipo} del contenido, que puede ser contenido propio, contenido compartido o DLC, entre otros.
+    \item Finalmente se encuentra el \textbf{hash} SHA-1 del contenido \textbf{desencriptado}. Esto permite a IOS verificar la integridad de los contenidos, así como su autoría, debido a la firma que se encuentra en la cabecera principal del TMD.
 \end{itemize}
 
-Knowing the number of contents in the title, the offset of any of these metadata structures can be accessed, as their size is fixed.
+Conociendo el número de contenidos que componen el título, se puede acceder al desplazamiento de cualquiera de estas estructuras de metadatos, puesto que su tamaño es fijo.
 
 \section{e-Ticket} \label{sec:ticket}
-The \textit{e-Ticket}, simply known as \textit{ticket}, is a file acting as the title's license to execute it. Like a real-life receipt, the ticket is proof of title ownership and demonstrates legal acquisition. Possession of the ticket and its internal data allows the system to know the title can be executed. It also includes the cryptographic key used to decrypt contents. This key is not in plaintext but encrypted, as the ticket itself is not encrypted. Like the TMD, it is a serialized structure encoded in Big Endian for compatibility with both processors. They are stored under the \texttt{/ticket} directory, in a subdirectory named after the respective \hyperref[sec:tid]{\textit{High Title ID}} of the title.
+El \textit{e-Ticket}, conocido simplemente como \textit{ticket}, es un archivo que actúa como la licencia del título para poder ejecutarlo. Al igual que un recibo de la vida real, el ticket es la prueba de la propiedad del título y demuestra su adquisición legal. La posesión del ticket y los datos de sus interior permiten conocer al sistema que el título puede ser ejecutado. Además, incluye la clave criptográfica utilizada para desencriptar los contenidos. A su vez, ésta no aparece en texto plano, sino cifrada, puesto que el propio ticket no se entrega encriptado. De la misma manera que el TMD, es una estructura serializada codificada en Big Endian por compatiblidad con ambos procesadores. Se almacenan bajo el directorio \texttt{/ticket}, en un subdirectorio cuyo nombre es el respectivo \hyperref[sec:tid]{\textit{Title ID Alto}} del título.
 
-It is also signed with RSA-2048, though with a different key than the TMD, verifiable through the certificate chain.
+También está firmado con RSA-2048, aunque con una clave distinta al TMD, la cual se puede verificar mediante la cadena de certificados.
 
-There are 2 types of tickets: \textbf{common e-Tickets} and \textbf{particular e-Tickets}. Common e-Tickets are those intended for distribution to all users. As such, they do not need to be tied or customized to each system. In them, the content decryption key is encrypted with a \hyperref[sec:commonkey]{\textbf{common key}} symmetric key possessed by all consoles. For particular e-Tickets, directed to a specific console, the title key is encrypted using an algorithm based on a per-console individual key called the \hyperref[sec:ngkey]{\textbf{NG key}}.
+Existen 2 tipos de tickets: los \textbf{e-Tickets comunes} y los \textbf{e-Tickets particulares}. Los e-Tickets comunes son aquéllos que están destinados a ser distribuidos a todos los usuarios. Como tal, no necesitan ser atados o personalizados a cada sistema. En ellos, la clave de desencriptación de los contenidos es encriptada con una \hyperref[sec:commonkey]{\textbf{clave común}} simétrica que poseen todas las consolas. En el caso de los e-Tickets particulares, que están dirigidos a una consola en concreto, la clave del título es encriptada con un algoritmo basado en una clave individual de cada consola, llamada \hyperref[sec:ngkey]{\textbf{clave NG}}.
 
-Some of the most important fields in the e-Ticket are:
+Algunos de los campos más importantes que aparecen en el e-Ticket son los siguientes:
 \begin{itemize}
-    \item First, as in the \hyperref[sec:tmd]{TMD}, there are the \textbf{signature}, \textbf{signature type} (always RSA-2048 with SHA-1), and \textbf{certificate issuer}.
-    \item The \textbf{title key}, used to decrypt contents, itself encrypted.
-    \item The \textbf{ticket ID}, used as initialization vector in decrypting the key for particular e-Tickets. Since the encryption algorithm is AES-128 and requires a 16-byte IV, the 8 bytes of the ticket ID are padded with 8 null bytes on the right.
-    \item The \hyperref[sec:tid]{\textbf{Title ID}}, the title identifier already described. It is used as initialization vector for decrypting the key in common e-Tickets. For this reason, it is also included in the ticket. Since the encryption algorithm is AES-128 and requires a 16-byte IV, the 8 bytes of the TID are padded with 8 null bytes on the right.
-    \item The \textbf{NG ID} (sometimes referred to as \textit{Console ID}), a unique identifier for each system found in a small read-only memory. The NG ID is part of each console's identity and is used here to tie a particular title to the console the ticket is intended for. For common e-Tickets, this field is null.
-    \item The \textbf{common key index}, indicating which key to use to decrypt the title key for common e-Tickets on units with multiple common keys.
-    \item A series of parameters indicating \textbf{limits} on title usage time or execution count. Logic implemented but never officially used.
+    \item En primer lugar, tal y como en el \hyperref[sec:tmd]{TMD}, se encuentran la \textbf{firma}, el \textbf{tipo de firma} (siempre RSA-2048 con SHA-1) y el \textbf{emisor del certificado}.
+    \item La \textbf{clave del título}, la cual sirve para desencriptar los contenidos, y que va a su vez encriptada.
+    \item El \textbf{ID del ticket}, utilizado como vector de inicialización en la desencriptación de la clave de los e-Tickets particulares. Como el algoritmo de cifrado es AES-128 y es necesario un IV de 16 bytes, a los 8 bytes del ID del ticket se les concatenan 8 bytes nulos por la derecha.
+    \item El \hyperref[sec:tid]{\textbf{Title ID}}, el identificador del título que ya hemos descrito. Es utilizado como vector de inicialización para la desencriptación de la clave de los e-Tickets comunes. Por este motivo también se incluye en el ticket. Como el algoritmo de cifrado es AES-128 y es necesario un IV de 16 bytes, a los 8 bytes del TID se les concatenan 8 bytes nulos por la derecha.
+    \item El \textbf{NG ID} (referido en ocasiones como \textit{Console ID}), un identificador único de cada sistema que se encuentra en una pequeña memoria de sólo lectura. El NG ID es parte de la identidad de cada consola, y es usado aquí para atar un título particular a la consola a la que va dirigida el ticket. En el caso de los e-Tickets comunes, este campo es nulo.
+    \item El \textbf{índice de la clave común}, que indica la clave que se debe utilizar para desencriptar la clave del título en el caso de los e-Tickets comunes en unidades que tienen varias claves comunes.
+    \item Una serie de parámetros que indican \textbf{límites} en el tiempo de uso o número de ejecuciones del título. Lógica implementada pero nunca usada oficialmente.
 \end{itemize}
 
-The e-Ticket method allows distributing titles that should run on all systems via joint licenses using the common key, and tying digitally purchased titles to a specific system via particular tickets generated by a server.
+El método del e-Ticket permite distribuir aquellos títulos que deban poder ejecutarse en todos los sistemas mediante licencias conjuntas por medio de la clave común, y atar los títulos adquiridos digitalmente a un sistema en concreto mediante tickets particulares generados por un servidor.
 
-Additionally, there is a simplified structure called TicketView, a small version with some of the most relevant e-Ticket fields, returned as a result of some system calls to the \hyperref[sec:modulos]{ES module}. This structure is the external interface of the e-Ticket, i.e., the part ES allows other processes to view.
+Adicionalmente existe una estructura simplificada llamada TicketView, que es una versión pequeña con algunos de los campos más relevantes del e-Ticket, la cual es devuelta como resultado de algunas llamadas al sistema al \hyperref[sec:modulos]{módulo ES}. Esta estructura es la interfaz externa del e-Ticket, es decir, la parte que ES permite visualizar a otros procesos.
 
-\section{Certificate Chains} \label{sec:certs}
-The TMD and ticket are the two title components that are digitally signed. To verify their authorship, each includes at the end of its structure a series of public certificates. These certificates follow a proprietary, non-standard structure and only contain, besides their \textbf{public key}, an \textbf{identifier}, their \textbf{name}, the \textbf{issuer}'s, and their respective \textbf{signature}, plus both \textbf{key types} used. Both chains ultimately converge on a master key acting as the \textbf{root certificate}, which must be immutable and in this case resides in the IOS kernel. The master key effectively determines the authenticity of all software running on the system, as it comes from a trusted authority and verifies all lower certificate keys.
+\section{Cadenas de certificados} \label{sec:certs}
+El TMD y el ticket son los dos componentes del título que son firmados  digitalmente. Para verificar su autoría, cada uno de ellos incluye al final de su estructura una serie de certificados públicos. Estos certificados siguen una estructura propia, no estándar, y tan sólo contienen, además de su \textbf{clave pública}, un \textbf{identificador}, su \textbf{nombre}, el del \textbf{emisor} y su respectiva \textbf{firma}, además de ambos \textbf{tipos de claves} utilizadas. Ambas cadenas convergen finalmente en una gran clave maestra que actúa como \textbf{certificado raíz}, que debe ser inmodificable y que en este caso se encuentra en el kernel de IOS. La clave maestra, efectivamente, determina la autenticidad de todo el software que se ejecuta en el sistema, dado que proviene de una autoridad confiable y verifica a todas las demás claves de certificados inferiores.
 
-Certificate chains found in TMDs and tickets are stored in the file \texttt{/sys/cert.sys}, which serves as a certificate store.
+Las cadenas de certificados encontradas en los TMDs y los tickets se almacenan en el fichero \texttt{/sys/cert.sys}, que funciona como almacén de certificados.
 
-In addition, the system uses another certificate chain to sign some files transferable to a removable device, to prevent modification and potential \textit{exploit} introduction. Specifically, save files (application saved games) and NAND applications themselves can be transferred from the console as binary files called \texttt{data.bin} and \texttt{content.bin}, respectively. To each of these files, a certificate chain is added, whose lower-level certificate is named \texttt{AP0000000100000002} (note it matches the system menu TID). This certificate, in turn, is signed by the private key of the console's individual certificate that transferred the file, whose name starts with \texttt{NG} followed by the console's \hyperref[sec:ticket]{NG ID}. Thus, each console can sign its own \textit{savefiles} with its NG certificate, the individual representation of each console to the outside world. The NG-AP certificate chain is added in plaintext at the bottom of the file, allowing a \textit{savefile} to reach a different console and work without issues, as the original console's NG certificate can be verified up to the root certificate. Unlike the previous ones, certificates for these files use ECDSA keys.
+Además de éstos, el sistema también utiliza otra cadena de certificados para firmar algunos de los archivos que es posible transferir a un dispositivo extraíble, para poder evitar su modificación y la introducción de posibles \textit{exploits}. Concretamente es posible transferir desde la consola los \textit{savefiles} (archivos de guardado de las aplicaciones) y las propias aplicaciones NAND en sí, como archivos binarios llamados \texttt{data.bin} y \texttt{content.bin}, respectivamente. A cada uno de estos archivos les es añadida una cadena de certificados, cuyo certificado de nivel inferior lleva por nombre \texttt{AP0000000100000002} (nótese que coincide con el TID del menú del sistema). Este certificado, a su vez, es firmado por la clave privada del certificado individual de la consola que transfirió el archivo en cuestión, y cuyo nombre comienza por \texttt{NG} y continúa con el \hyperref[sec:ticket]{NG ID} de la consola. De esta forma, cada consola puede firmar sus propios \textit{savefiles} mediante su certificado NG, que es la representación individual de cada consola frente al mundo exterior. La cadena de certificados NG-AP es añadida en la parte inferior del archivo en cuestión en texto plano, lo cual da pie a la posibilidad de que un \textit{savefile} llegue a una consola distinta de la que proviene y funcione sin mayores problemas, dado que el certificado NG de la consola original puede ser verificado hasta el certificado raíz. Al contrario que los anteriores, los certificados relativos a estos archivos utilizan claves con el algoritmo ECDSA.
 
-A summary of all device certificates can be seen in the corresponding \hyperref[tab:certs]{table}.
+Se puede ver un resumen de todos los certificados de dispositivo en el \hyperref[tab:certs]{cuadro correspondiente}.
 
-Finally, the \hyperref[tab:certs_ssl]{TLS certificates} for secure internet communication should also be mentioned. As expected, these are standard X509-type certificates, unlike the proprietary ones seen, and thus follow a different chain. There are 2 lower certificates: one for digital store access and application downloads, the other covering all other internet services, including update downloads and \textit{online} play. Both descend from the same root certificate, and the console sends the corresponding certificate chain during the TLS handshake. Expiration of both client certificates is scheduled for 2036.
+Por último, cabe también mencionar los \hyperref[tab:certs_ssl]{certificados TLS} para la comunicación segura a través de internet. Como no puede ser de otro modo, se tratan de certificados estándar de tipo X509, a diferencia de los ya vistos, que eran certificados personalizados, y por tanto también siguen una cadena distinta. Podemos encontrar 2 certificados inferiores: uno se utiliza para el acceso a la tienda digital y la descarga de sus aplicaciones, mientras que el otro cubre todos los demás servicios de internet, incluyendo descargas de actualizaciones y juego \textit{online}. Ambos descienden de un mismo certificado raíz, y la consola envía la cadena de certificados correspondiente durante el saludo TLS. La expiración de ambos certificados de cliente está prevista para 2036.
 
 \begin{center}
 \begin{tabular}{ | s | c | c | m{5cm} | } \rowcolor{lightgray}
 \hline
-\textbf{Name} & \textbf{Issuer} & \textbf{Key Type} & \textbf{Description} \\
+\textbf{Nombre} & \textbf{Emisor} & \textbf{Tipo de clave} & \textbf{Descripción} \\
 \hline
-\texttt{Root} & - & RSA-4096 & Root certificate. \\
+\texttt{Root} & - & RSA-4096 & Certificado raíz. \\
 \hline
-\texttt{CA00000001} & \texttt{Root} & RSA-2048 & Verifies CP and XS certificates. \\
+\texttt{CA00000001} & \texttt{Root} & RSA-2048 & Verifica los certificados CP y XS. \\
 \hline
-\texttt{CP00000004} & \texttt{CA00000001} & RSA-2048 & Verifies TMD signatures. \\
+\texttt{CP00000004} & \texttt{CA00000001} & RSA-2048 & Verifica la firma de los TMDs. \\
 \hline
-\texttt{XS00000003} & \texttt{CA00000001} & RSA-2048 & Verifies e-Ticket signatures. \\
+\texttt{XS00000003} & \texttt{CA00000001} & RSA-2048 & Verifica la firma de los e-Tickets. \\
 \hline
-\texttt{MS00000002} & \texttt{CA00000001} & ECC-B233 & Verifies NG certificates. \\
+\texttt{MS00000002} & \texttt{CA00000001} & ECC-B233 & Verifica los certificados NG. \\
 \hline
-\texttt{NG\textit{\$NG ID\$}} & \texttt{MS00000002} & ECC-B233 & Console identity. Verifies AP certificates. \\
+\texttt{NG\textit{\$NG ID\$}} & \texttt{MS00000002} & ECC-B233 & Identidad de la consola. Verifica los certificados AP. \\
 \hline
-\texttt{AP0000000100000002} & \texttt{NG\textit{\$NG ID\$}} & ECC-B233 & Verifies save file signatures. \\
+\texttt{AP0000000100000002} & \texttt{NG\textit{\$NG ID\$}} & ECC-B233 & Verifica la firma de los \textit{savefiles}. \\
 \hline
 \end{tabular}
-\captionof{table}{Device certificates}
+\captionof{table}{\text{Certificados de dispositivo}}
 \label{tab:certs}
 \end{center}
 
 \begin{center}
 \begin{tabular}{ | s | c | c | m{5cm} | } \rowcolor{lightgray}
 \hline
-\textbf{Name} & \textbf{Issuer} & \textbf{Key Type} & \textbf{Description} \\
+\textbf{Nombre} & \textbf{Emisor} & \textbf{Tipo de clave} & \textbf{Descripción} \\
 \hline
-\texttt{Nintendo CA} & \texttt{Nintendo CA} & RSA-1024 & TLS root certificate. \\
+\texttt{Nintendo CA} & \texttt{Nintendo CA} & RSA-1024 & Certificado raíz TLS. \\
 \hline
-\texttt{Wii Shop Prod 1} & \texttt{Nintendo CA} & RSA-1024 & Authenticates console on digital store servers. \\
+\texttt{Wii Shop Prod 1} & \texttt{Nintendo CA} & RSA-1024 & Autentica la consola en los servidores de la tienda digital. \\
 \hline
-\texttt{Wii NWC Prod 1} & \texttt{Nintendo CA} & RSA-1024 & Authenticates console on online service servers. \\
+\texttt{Wii NWC Prod 1} & \texttt{Nintendo CA} & RSA-1024 & Autentica la consola en los servidores de los servicios en línea. \\
 \hline
 \end{tabular}
-\captionof{table}{TLS certificates}
+\captionof{table}{\text{Certificados TLS}}
 \label{tab:certs_ssl}
 \end{center}
 
-\section{Contents} \label{sec:contenidos}
-Contents are a series of container files constituting the title's payload. These files are named with a hexadecimal index (see \hyperref[sec:cmd]{Content Metadata}) and originally appear encrypted. Once decrypted, they appear with the \textit{.app} extension in the file system. Their AES-128 decryption key is obtained from the \hyperref[sec:ticket]{ticket}, and for each, the initialization vector is its index, present in the header list at the end of the \hyperref[sec:tmd]{TMD}. From these headers, the respective \textit{hash} of each \textbf{decrypted} content is also obtained. By including content fingerprints within the TMD structure, the costly modular arithmetic exponentiation of the RSA algorithm is avoided on potentially large contents, limiting it to the small TMD and ticket structures while ensuring content authenticity and integrity.
+\section{Contenidos} \label{sec:contenidos}
+Los contenidos son una serie de archivos contenedores que constituyen la carga útil del título. Estos archivos tienen como nombre un índice en formato hexadecimal (ver \hyperref[sec:cmd]{Metadatos de los contenidos}) y originalmente se presentan encriptados. Una vez desencriptados, aparecen con la extensión \textit{.app} en el sistema de ficheros. Su clave de desencriptación AES-128 se obtiene del \hyperref[sec:ticket]{ticket}, y para cada uno de ellos, el vector de inicialización es su índice, presente en la lista de cabeceras al final del \hyperref[sec:tmd]{TMD}. De dichas cabeceras también se obtienen el respectivo \textit{hash} de cada contenido \textbf{desencriptado}. Al incluir las huellas digitales de los contenidos dentro de la estructura del TMD, se evita el tener que aplicar la costosa operación de exponenciación aritmética modular como es la fórmula del algoritmo RSA a contenidos que pueden alcanzar un gran tamaño, limitando tal operación tan solo a las pequeñas estructuras del TMD y el ticket, al tiempo que se garantiza la autenticidad e integridad de los contenidos.
 
-The internal structure of contents corresponds to files known as \textbf{U8 files}, named after the magic number at their start, partially readable in ASCII as ``U8''. They are also historically called \textbf{ARC files} due to their origin in the GameCube, where they had the \textit{.arc} extension.
+La estructura interna de los contenidos corresponde a los tipos de archivo conocidos como \textbf{archivos U8}, llamados así por el número mágico que se encuentra en su comienzo y que se puede leer parcialmente en ASCII como ``U8''. También son llamados históricamente como \textbf{archivos ARC} debido a que su existencia proviene de la GameCube, en la que tenían la extensión \textit{.arc}.
 
-U8 files are themselves a container format, a collection of files and directories. In their header, they describe a virtual directory system with necessary sizes and names to access each. They have no compression themselves, though often encapsulated in a higher compression file type called \textit{YAZ0}.
+Los archivos U8 son en sí mismos un formato contenedor, una colección de ficheros y directorios. En su cabecera describen un sistema de directorios virtual con los tamaños y nombres necesarios para acceder a cada uno de ellos. No tienen compresión por sí mismos, aunque a menudo son encapsulados en un tipo de archivo superior con compresión llamado \textit{YAZ0}.
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{images/u8_struct.png}
-\caption{\label{fig:u8struct}U8 file structure}
+\caption{\label{fig:u8struct}Estructura de archivo U8}
 \end{figure}
 
-On the Nintendo Wii, NAND applications can have proprietary or shared contents. Proprietary contents are stored in the application's \textit{home} directory, hanging from \texttt{/title}. Shared contents are located directly in \hyperref[sec:/shared1]{\texttt{/shared1}}. This system is used by IOS to share its modules across different \hyperref[sec:iosversions]{\textit{slots}}.
+En la Nintendo Wii, las aplicaciones NAND pueden tener contenidos propios o compartidos. Los contenidos propios son almacenados en el directorio \textit{home} de la aplicación en cuestión, que cuelga de \texttt{/title}. En cuanto a los contenidos compartidos, se ubican directamente en \hyperref[sec:/shared1]{\texttt{/shared1}}. Este sistema es utilizado por IOS para compartir sus módulos entre distintos \hyperref[sec:iosversions]{\textit{slots}}.
 
-Several contents can be identified among those forming an application based on their index in the \hyperref[sec:tmd]{TMD}:
+Se pueden identificar varios contenidos de entre los que forman una aplicación en base a su índice en el \hyperref[sec:tmd]{TMD}:
 \begin{itemize}
-    \item The \textbf{content number 0}, called \textbf{\textit{opening.bnr}} for disc applications, contains banner resources, a small animation played by the system menu when the user clicks the application.
-    \item The \textbf{content number 1} contains the application's main executable (\textit{main.dol}) for Broadway applications.
-    \item The \textbf{boot content} (see \hyperref[sec:tmd]{TMD}), whose index varies, has, for Broadway titles, the NAND Boot Program, an executable that loads into memory and, if necessary, decompresses the main executable from the previous point. For IOS, it is the kernel's main executable.
+    \item El \textbf{contenido número 0}, llamado en el caso de las aplicaciones de disco \textbf{\textit{opening.bnr}} contiene los recursos del \textit{banner}, una pequeña animación que el menú del sistema reproduce cuando el usuario hace clic en la aplicación.
+    \item El \textbf{contenido número 1} contiene el ejecutable principal de la aplicación (\textit{main.dol}) en el caso de las aplicaciones del Broadway.
+    \item El \textbf{contenido de arranque} (ver \hyperref[sec:tmd]{TMD}), cuyo índice es variable, tiene, en el caso de los títulos que se ejecutan en el Broadway, el NAND Boot Program (Programa de Arranque NAND), un ejecutable que carga en memoria y, de ser necesario, descomprime el ejecutable principal del punto anterior. Por otro lado, en el caso de IOS, es el ejecutable principal del kernel.
 \end{itemize}
 
-\section{WAD Files} \label{sec:wads}
-The title components just described are usually found separately, but sometimes it is necessary to group them into a single package to facilitate installation and, especially, transport. WAD files fulfill exactly this purpose. These files appear in update partitions (\textit{UPDATE}) of disc applications with the \textit{.wad} extension. Additionally, when transferring a title to a removable device, the separate title components are combined into a WAD file with added metadata, finally forming the \texttt{content.bin} file visible on said device.
+\section{Archivos WAD} \label{sec:wads}
+Los componentes del título que acabamos de describir suelen encontrarse separados pero a veces es necesario agruparlos en un único paquete de forma que su instalación y, especialmente, su transporte, se vean facilitados. Los archivos WAD cumplen exactamente este propósito. Estos archivos son formaciones que aparecen en las particiones de actualización (\textit{UPDATE}) de las aplicaciones de disco con extensión \textit{.wad}. Además, cuando se transfiere un título a un dispositivo extraíble, los componentes separados del título se combinan en un archivo WAD al cual se le añade una serie de metadatos, formando finalmente el archivo \texttt{content.bin} visible en el susodicho dispositivo.
 
-WAD files simply consist of a header indicating the length of each title component (certificate chain, ticket, TMD, and contents), serving to access each as they are stored in the WAD in the indicated order one after another. Optionally, a small \textit{footer} with a timestamp may appear at the end of the WAD. They have no compression or encryption themselves (beyond the inherent encryption of \hyperref[sec:contenidos]{contents}).
+Los archivos WAD sencillamente constan de una cabecera donde se indica la longitud de cada uno de los componentes del título (cadena de certificados, ticket, TMD y contenidos), lo cual sirve para acceder a cada uno de ellos, puesto que son almacenados en el WAD en el orden señalado uno detrás de otro. Opcionalmente, al final del WAD puede aparecer un pequeño \textit{footer} con una marca de tiempo. No presentan compresión ni encriptación por sí mismos (más allá de la encriptación inherente a los \hyperref[sec:contenidos]{contenidos}).
 
-In optical disc update partitions, there is a file at the partition root called \textit{\_\_update.inf} describing the location and name of WAD files in the partition, as well as their corresponding \textit{Title ID} and title version. This makes it easy to determine which WAD files from the partition should be installed and which should not during the update process.
+En las particiones de actualización de los discos ópticos existe un fichero en la raíz de la partición llamado \textit{\_\_update.inf} que describe la localización de los archivos WAD en la partición y su nombre, así como su correspondiente \textit{Title ID} y versión del título. De esta forma, resulta sencillo determinar cuáles de los archivos WAD de la partición deben instalarse y cuáles no en el proceso de actualización.

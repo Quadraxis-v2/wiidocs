@@ -1,0 +1,46 @@
+\section{Conocimientos adquiridos}
+Para la realización de este trabajo se han puesto en práctica muchos de los conocimientos adquiridos durante el \textbf{Grado en Ingeniería Informática}. De entre sus asignaturas podemos destacar:
+
+\begin{itemize}
+    \item \textbf{Sistemas Operativos:} conocimientos generales de cómo funcionan los sistemas operativos y llamadas al sistema.
+    \item \textbf{Arquitectura de Computadores:} programación en ensamblador ARM.
+    \item \textbf{Redes de Computadores:} uso del \textit{sniffer} de tráfico, paquetes de red y protocolos.
+    \item \textbf{Análisis de Algoritmos y Estructuras de Datos/Estructuras de Datos No Lineales:} elección de estructuras correctas para programación, determinación del orden de las funciones.
+    \item \textbf{Sistemas Distribuidos:} uso del formato JSON y los sistemas de control de versiones.
+    \item \textbf{Programación Orientada a Objetos:} programación general en C++ y características de la POO.
+    \item \textbf{Programación Concurrente y de Tiempo Real:} uso de las hebras para la ejecución concurrente de tareas
+    \item \textbf{Seguridad en los Sistemas Informáticos:} conocimientos criptográficos generales.
+    \item \textbf{Inteligencia Artificial:} elaboración de una función heurística para un algoritmo clásico de IA.
+    \item \textbf{Virtualización de Sistemas:} conocimiento y uso de Docker.
+    \item \textbf{Diseño de Computadores Empotrados:} conocimiento del funcionamiento general de los sistemas embebidos.
+    \item \textbf{Calidad de los Sistemas Informáticos:} buenas prácticas de codificación y presentación.
+    \item \textbf{Desarrollo de Sistemas Hipermedia:} patrones de diseño.
+\end{itemize}
+
+También se ha cursado paralelamente a la elaboración del trabajo el \textbf{Máster en Seguridad Informática}. Podemos destacar las asignaturas:
+\begin{itemize}
+    \item \textbf{Criptografía Aplicada y Seguridad en Sistemas Software:} conocimientos elementales de criptografía.
+    \item \textbf{Análisis Forense:} realización de análisis forense a un sistema de ficheros.
+    \item \textbf{Ingeniería Inversa y Arquitecturas Seguras:} introducción a la ingeniería inversa con IDA.
+\end{itemize}
+
+\section{Posibles mejoras}
+Aunque \textit{ConnectXWii} es una aplicación completa, podemos identificar algunos elementos nuevos que nos gustaría investigar en el futuro:
+
+\begin{itemize}
+    \item \textbf{Porteo de la aplicación a otros sistemas:} como se describió en otros apartados, el uso de bibliotecas multiplataforma y directivas de compilación hace que su portabilidad sea muy sencilla hacia otras consolas. Ya contamos con una versión para PC y, similarmente, su recompilación para otros sistemas como Nintendo 3DS, que cuenta con un conjunto de herramientas similares a Wii, se intuye sencilla.
+    \item \textbf{Implementación de juego en línea mediante aplicación de servidor:} mediante el uso de sockets de bajo nivel podríamos implementar juego en línea entre las aplicaciones de Wii, PC, así como los posibles otros \textit{ports} que desarrollemos para otras consolas.
+    \item \textbf{Mejora de la GUI:} la interfaz gráfica de usuario es casi tan relevante como el propio funciomiento interno de la aplicación. Aunque no se le ha prestado demasiada atención al diseño gráfico en esta ocasión, en el futuro pensamos embellecer la aplicación con nuevas texturas y \textit{sprites}.
+    \item \textbf{Actualización y conversión a nuevas bibliotecas:} durante la realización de este trabajo, se han publicado \textit{ports} de bibliotecas cuando empezó a hacerse, tales como SDL2 y \texttt{jsoncpp}. SDL2 es la versión superior a SDL1.2, la cual, a pesar de que a día de hoy está obsoleta y presenta problemas de documentación e instalación, hemos tenido que utilizar. Por otro lado, \texttt{jsoncpp} es una biblioteca que, al igual que \texttt{jansson}, sirve para manejar estructuras JSON en nuestras aplicaciones C++, con la diferencia de que \texttt{jansson} está pensada para ser utilizada en C, y no cuenta con características de POO. Por coherencia con el resto del código, pensamos también actualizar el código para usar esta biblioteca.
+\end{itemize}
+
+\section{Palabras finales}
+Como conclusión, podemos afirmar que el documento resultante de este trabajo es un material que resulta ser una gran fuente de información para todos aquellos interesados en desarrollar sus propias aplicaciones para Nintendo Wii, o incluso para otros sistemas similares, o simplemente para los que quieran conocer más sobre el funcionamiento interno de las consolas. Este trabajo sigue la línea de otros trabajos universitarios similares de la propia UCA\cite{libwiiesp}, así como de otras universidades\cite{strathclyde}\cite{guiaupv}. Por longitud y calidad de la información, creemos que se trata de un documento bastante respetable que puede contribuir a acercar la programación en sistemas cerrados, proporcionando una información comprensible y bien presentada. Además, las herramientas y técnicas utilizadas para la explotación de vulnerabilidades son también aplicables al resto de sistemas. Podemos afirmar que hemos cumplido los \hyperref[sec:objetivos]{objetivos} marcados al comienzo de la realización, véase:
+
+\begin{itemize}
+    \item \textbf{Facilitar el conocimiento del funcionamiento intrínseco de la consola.}
+    \item \textbf{Iniciarnos en la seguridad informática.}
+    \item \textbf{Iniciarnos en el desarrollo con IA.}
+    \item \textbf{Describir un proceso de desarrollo común.}
+    \item \textbf{Poner en práctica lo aprendido durante el Grado en Ingeniería Informática.}
+\end{itemize}

@@ -1,34 +1,34 @@
-Regarding the boot process, we can distinguish two operating modes. In the usual operating mode, the system is started with full hardware capabilities. Given that one of the system's design goals was to be backward compatible with the Nintendo GameCube, there is also a compatibility mode. In this mode, subsystems of several peripherals are disabled and/or limited. Below, we describe both cases.
+En relación al proceso de arranque, podemos distinguir 2 modos de funcionamiento. En el modo de funcionamiento habitual, el sistema es iniciado con plenas capacidades de hardware. Dado que uno de los objetivos del diseño del sistema fue el ser retrocompatible con Nintendo GameCube, también existe el modo de compatibilidad. En él, los subsistemas de varios periféricos son desactivados y/o limitados. A continuación, describimos ambos casos de uso.
 
-\section{Normal Mode} \label{sec:bootwii}
-The initial system boot consists of a staged \textit{bootloader} executed by the IOP.\cite{25c3}\cite{30c3}
+\section{Modo normal} \label{sec:bootwii}
+El arranque inicial del sistema consta de un \textit{bootloader} por etapas, que es ejecutado por el IOP.\cite{25c3}\cite{30c3}
 
 \begin{enumerate}
-    \item \textbf{boot0}: the system's \textit{bootrom}. It is a small piece of code located in a mask ROM inside the Hollywood chip, loaded into an SRAM within the same chip. Mask ROMs are a type of read-only memory whose content is burned by the manufacturer during fabrication at the customer's request. Therefore, the \textit{bootrom} code is kept as simple as possible, because any error cannot be fixed after manufacturing—the chip would have to be refabricated at great cost. Thus, boot0 only decrypts the next stage, \textit{boot1}, calculates and verifies its \textit{hash}, and then loads it. This \textit{hash} is stored in another ROM, the \hyperref[sec:otp]{OTP}, to prevent external modification.
-    \item \textbf{boot1}: the second boot stage is located in the first block of flash memory, before the file system starts. Its \textit{hash} is written to OTP after chip fabrication, allowing more flexibility for fixes. Once written, it is also immutable. Like boot0, it loads into internal SRAM. \textit{boot1} loads and verifies the next stage, \textit{boot2}, by checking its \hyperref[sec:certs]{certificate chains}.
-    \item \textbf{boot2}: the final boot stage resides in the flash blocks following \textit{boot1}, before the file system. There are two copies of \textit{boot2} for redundancy in case of corruption. \textit{boot2} is a minimal version of IOS, containing only the modules needed to read the file system and verify IOS signatures. Since \textit{boot2}'s own signature is verified by the previous stage, it is the first part of the system that can be updated after leaving the factory.
-    \item \textbf{boot3/IOS}: We use \textit{boot3} to refer to \hyperref[sec:ios]{IOS} during the boot process. The specific IOS slot to load depends on the system menu version, found in its \hyperref[sec:tmd]{TMD}, read by \textit{boot2}. The system menu's IOS loads the menu into memory and writes the Broadway CPU startup routine to its reset vector.
-    \item \textbf{System Menu}: the first application to run on the Broadway and the first interface seen by the user. It has high privileges due to its many management functions (settings, file management, etc.) and serves as an application launcher. From here, the user launches one of the available \hyperref[sec:titulos]{titles}.
+    \item \textbf{boot0}: la \textit{bootrom} del sistema. Se trata de un pequeño código ubicado en una mask ROM dentro del chip Hollywood que se carga en una SRAM dentro del mismo. Las mask ROM son un tipo de memoria de sólo lectura cuyo contenido es grabado por el fabricante del circuito integrado durante el proceso de fabricación a petición del cliente. Por tanto, el código de la \textit{bootrom} debe ser sencillo; se intenta que sea lo más simple posible, puesto que la aparición de un error no puede ser subsanado una vez fabricado el chip, sino que debe ordenarse una nueva serie de circuitos con el gasto económico que ello conlleva. Así, boot0 solamente desencripta la siguiente etapa, \textit{boot1}, calcula y verifica su \textit{hash} y seguidamente lo carga. Este \textit{hash} se almacena en otra memoria ROM, la \hyperref[sec:otp]{OTP}, de modo que su modificación externa no sea posible.
+    \item \textbf{boot1}: la segunda etapa del cargador se encuentra en el primer bloque de la memoria flash, antes de comenzar el sistema de ficheros. Su \textit{hash} es grabado en memoria OTP después de fabricarse el chip, lo que permite una mayor flexibilidad y rapidez a la ahora de hacer modificaciones o arreglos. Sin embargo, una vez grabado éste, también se vuelve inmodificable. Al igual que boot0, su código se carga en una SRAM interna. \textit{Boot1} carga y verifica la siguiente etapa, \textit{boot2}, comprobando sus \hyperref[sec:certs]{cadenas de certificados}.
+    \item \textbf{boot2}: la etapa final del cargador reside en los bloques de la memoria flash que siguen a \textit{boot1} y que se encuentran antes del comienzo del sistema de ficheros. Existen 2 copias de \textit{boot2} para tener duplicidad en caso de fallo o corrupción de una de ellas. \textit{Boot2} es una versión recortada de IOS, con únicamente los módulos necesarios para saber leer del sistema de ficheros y verificar la firma de IOS. Dado que la propia firma de \textit{boot2} es verificada por la etapa anterior, \textit{boot2} es cronológicamente la primera pieza del sistema que puede cambiarse o actualizarse una vez fuera de fábrica.
+    \item \textbf{boot3/IOS}: \textit{boot3} es el nombre que utilizamos cuando nos refirmos a \hyperref[sec:ios]{IOS} en el contexto del proceso de arranque. El \textit{slot} de IOS a cargar depende de la versión del menú del sistema: ésta se encuentra en su \hyperref[sec:tmd]{TMD}, que será leído por \textit{boot2}. El IOS del menú del sistema carga éste en memoria y también escribe en memoria la rutina de arranque de la CPU Broadway en la dirección de arranque de éste.
+    \item  \textbf{Menú del sistema}: es la primera aplicación que se ejecuta en el Broadway y la primera interfaz que visualiza el usuario. Tiene privilegios elevados debido al alto número de funciones de gestión que realiza (configuración de opciones, gestión de archivos...) y funciona como lanzador de aplicaciones. Desde el menú del sistema, el usuario iniciará alguno de los \hyperref[sec:titulos]{títulos} disponibles.
 \end{enumerate}
 
 \begin{figure}
 \centering
 \includegraphics[height=8cm]{images/wii_boot.png}
-\caption{\label{fig:wiiboot}Boot process\cite{30c3}}
+\caption{\label{fig:wiiboot}Proceso de arranque\cite{30c3}}
 \end{figure}
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{images/system_menu.png}
-\caption{\label{fig:systemmenu}System Menu}
+\caption{\label{fig:systemmenu}Menú del sistema}
 \end{figure}
 
-\section{Compatibility Mode}
-When the user launches a Nintendo GameCube application, the system enters a \textit{sandbox} mode with reduced capabilities.
+\section{Modo de compatibilidad}
+Cuando el usuario inicia una aplicación de Nintendo GameCube, el sistema entra en un modo \textit{sandbox} con capacidades reducidas.
 
 \begin{enumerate}
-    \item \textbf{System Menu}: From the system menu, the user inserts a Nintendo GameCube disc. Meanwhile, the IOS for the current system menu version is running on the IOP.
-    \item \textbf{BC}: After verifying the disc, the user selects to launch it from the system menu. The system menu calls \texttt{ES\_LaunchBC}, a function in IOS's \hyperref[sec:modulos]{ES module} that loads \hyperref[sec:bcmios]{BC}, a program that configures the hardware to mimic the Nintendo GameCube for native compatibility.
-    \item \textbf{boot2}: BC then verifies and invokes \textit{boot2} with a memory flag indicating compatibility mode. \textit{boot2} detects the flag and verifies the next IOP stage, MIOS.
-    \item \textbf{MIOS}: During GameCube application execution, a minimal IOS variant called \hyperref[sec:bcmios]{MIOS} runs. Unlike standard IOS, disc reading is handled directly by the application on the Broadway (as in the original GameCube), rather than by the \hyperref[sec:modulos]{DI module}. Thus, in compatibility mode, the Broadway has direct access to the drive interface, which is not the case in normal mode.
+    \item \textbf{Menú del sistema}: desde el menú del sistema, el usuario introduce un disco óptico de Nintendo GameCube. Mientras tanto, en el IOP se encuentra ejecutándose el IOS correspondiente a la versión del menú.
+    \item \textbf{BC}: una vez verificado el disco óptico, el usuario elige su ejecución desde el menú del sistema. El menú del sistema realiza una llamada a \texttt{ES\_LaunchBC}, función del \hyperref[sec:modulos]{módulo ES} de IOS que carga \hyperref[sec:bcmios]{BC}, un programa que prepara el hardware para que se asemeje al de Nintendo GameCube, a fin de ser nativamente compatible con el software.
+    \item \textbf{boot2}: seguidamente BC verifica y llama a \textit{boot2}, con una bandera en memoria que le indica que el sistema debe entrar en modo compatibilidad. \textit{Boot2} comprueba esta bandera y verifica la siguiente etapa del IOP, MIOS.
+    \item \textbf{MIOS}: durante la ejecución de la aplicación de GameCube se ejecuta una versión reducida de IOS llamada \hyperref[sec:bcmios]{MIOS}. A diferencia de IOS, la lectura de los discos ópticos no la lleva a cabo el \hyperref[sec:modulos]{módulo DI}, sino la propia aplicación desde el Broadway, dado que así era el proceso original. Por tanto, en modo compatibilidad el Broadway tiene acceso directo a la interfaz de disco, lo cual no ocurre durante el modo de funcionamiento habitual.
 \end{enumerate}

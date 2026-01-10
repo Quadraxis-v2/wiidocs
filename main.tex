@@ -1,7 +1,7 @@
 \documentclass{report}
 
 % Language setting
-\usepackage[english]{babel}
+\usepackage[spanish]{babel}
 
 % Set page size and margins
 \usepackage[a4paper,top=3cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm,headheight=2cm]{geometry}
@@ -71,33 +71,30 @@
 \renewcommand{\headrulewidth}{0.4pt}
 %\renewcommand{\footrulewidth}{0.4pt}
 
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname }{Índice de códigos}
+
 \gfdlcopyrightableyears{2025}
 \gfdlcopyrightholders{Juan de la Cruz Caravaca Guerrero}
 
 \begin{document}
 
-\begin{titlepage}
-    \begin{center}
-        \vspace*{1cm}
-            
-        \Huge
-        \textbf{The Wii thing}
-            
-        \vspace{0.5cm}
-        \LARGE
-            
-        \vspace{1.5cm}
-            
-        \textbf{Juan de la Cruz Caravaca Guerrero}
-            
-        \vspace{0.8cm}
-            
-        \includegraphics[width=0.4\textwidth]{images/logo.jpg}
-            
-    \end{center}
-\end{titlepage}
-
 \printgfdlnotice
+
+\includepdf[pages=-]{Portada-externa.pdf}
+\includepdf[pages=-]{Primera-interna.pdf}
+
+\thispagestyle{plain}
+\begin{center}
+   \textbf{Resumen}
+    \\
+    La Nintendo Wii es una videoconsola lanzada en 2006 conocida por sus controles por movimiento innovadores para su momento. En este trabajo se plantea el desarrollo de un juego simple para esta consola a través del uso de herramientas de software libre sin las restricciones del SDK oficial. El desarrollo para consolas de Nintendo está sujeto a la adquisición de kits de desarrollo de elevado precio, así como a la aprobación del desarrollador por parte de la compañía, que suele otorgar dichas licencias tan sólo a desarrolladores con experiencia previa demostrable, lo que es un escollo para nuevos desarrolladores y proyectos que no se atengan a la política oficial de la empresa. En este trabajo se emplean herramientas de software libre, que son mantenidas por la comunidad y presentan diferencias con respecto a las herramientas oficiales. Se describe el flujo de trabajo completo: la preparación del entorno de desarrollo y sus componentes, las bibliotecas y programas que se han usado, la realización de pruebas y la ejecución finalmente en la consola. También se otorgan consejos y se indican fuentes de información, con el objeto de facilitar la tarea del desarrollo abstrayendo las dificultades inherentes a la programación mediante métodos no oficiales.
+
+El proyecto elegido es el conocido juego de mesa Conecta4, sobre el que se propone realizar un algoritmo de inteligencia artificial que resuelva el juego. Se generaliza el problema para considerar cualquier tablero con un número arbitrario de filas y columnas, así como de condiciones de victoria. Se describe el algoritmo de resolución empleado y se compara con trabajos de investigación previos de otros autores. Se emplea el movimiento del mando de Wii para el esquema de control, aunque también se muestra la capacidad de portabilidad a PC y a otras consolas de Nintendo usando conjuntos de herramientas similares.
+
+También se describen los diferentes componentes hardware propios de este tipo de sistemas embebidos, tales como el mecanismo de interrupciones o los pines GPIO, y de igual modo se proporciona una descripción general del sistema operativo haciendo énfasis en el sistema de seguridad y la criptografía. Debido a las peculiaridades del desarrollo, debiendo usar métodos alternativos a los oficiales para la ejecución del software, se explican asimismo algunas vulnerabilidades básicas en el sistema de seguridad y su explotación, el uso de inyecciones de código para parchear el sistema operativo y escalar privilegios como adquirir acceso a directorios protegidos, que son necesarios en función del proyecto.
+
+\end{center}
 
 \newpage
 \tableofcontents
@@ -112,11 +109,16 @@
 \lstlistoflistings
 
 \newpage
-\chapter{Introduction}
+\chapter*{Prólogo}
+\addcontentsline{toc}{chapter}{Prólogo}
+\input{chapters/prologo}
+
+\newpage
+\chapter{Introducción}
 \input{chapters/introduccion}
 
 \newpage
-\chapter{Boot process} \label{sec:bootloader}
+\chapter{Proceso de arranque} \label{sec:bootloader}
 \input{chapters/boot}
 
 \newpage
@@ -124,30 +126,39 @@
 \input{chapters/ios}
 
 \newpage
-\chapter{Hardware aspects}
+\chapter{Aspectos hardware}
 \input{chapters/hollywood}
 
 \newpage
-\chapter{Keys} \label{sec:claves}
+\chapter{Claves} \label{sec:claves}
 \input{chapters/claves}
 
 \newpage
-\chapter{Titles} \label{sec:titulos}
+\chapter{Títulos} \label{sec:titulos}
 \input{chapters/titulos}
 
 \newpage
-\chapter{Filesystem} \label{sec:filesystem}
+\chapter{Sistema de ficheros} \label{sec:filesystem}
 \input{chapters/filesystem}
 
 \newpage
-\chapter{Vulnerabilities}
+\chapter{Vulnerabilidades}
 \input{chapters/vulnerabilidades}
 
 \newpage
-\chapter{Setting up an environment}
+\chapter{Desarrollo de aplicación de ejemplo}
 \input{chapters/desarrollo}
 
-\printbibliography[heading=bibintoc,title={Bibliography and references}]
+\newpage
+\chapter{Conclusión}
+\input{chapters/conclusion}
+
+\printbibliography[heading=bibintoc,title={Bibliografía y referencias}]
+
+\newpage
+\appendix
+\chapter{Software utilizado}
+\input{chapters/software}
 
 \newpage
 \chapter{GNU Free Documentation License}

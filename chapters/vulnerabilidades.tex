@@ -1,18 +1,18 @@
-So far, we have described features that show a security design that, although simple, is effective. We saw how from the first boot stage, all software executed is authenticated. All titles are encrypted and signed, using modern cryptographic algorithms that to this day are still unbroken. The flash memory is also protected. The IOP controls hardware access, and IOS enforces permission restrictions on the file system. IOS processes are isolated from the kernel and loaded into separate memories.
+Hasta ahora hemos descrito unas características que muestran una seguridad cuyo diseño, aunque simple, es efectivo. Vimos cómo desde la primera etapa de arranque todo el software que se ejecuta está autenticado. Todos los títulos están encriptados y firmados, y se utilizan algoritmos criptográficos modernos que a día de hoy todavía no están rotos. También lo está la memoria flash. El IOP controla el acceso al hardware e IOS establece restricciones de permisos en el sistema de ficheros. Los procesos de IOS están aislados del kernel, y se cargan en memorias separadas.
 
-In summary, the design seems correct; however, the system is riddled with implementation issues that break the security.
+En resumen, el diseño parece correcto; sin embargo, el sistema está plagado de problemas de implementación que rompen la seguridad.
 
 \section{\texttt{ES\_VerifySign}} \label{sec:esverifysign}
 
-In the \hyperref[sec:titulos]{Titles} section, we described how secure authentication of all software executed on the system is performed. The \texttt{ES\_VerifySign} function in the \hyperref[sec:modulos]{ES module} of IOS is responsible for verifying signatures of \hyperref[sec:tmd]{TMDs} and \hyperref[sec:ticket]{e-Tickets}. It uses the hardware SHA-1 engine to compute the necessary \textit{hashes}, but the RSA algorithm is implemented in software.
+En el apartado \hyperref[sec:titulos]{Títulos} describimos cómo se realiza la autenticación segura de todo el software que se ejecuta en el sistema. La función \texttt{ES\_VerifySign} del \hyperref[sec:modulos]{módulo ES} de IOS se encarga de realizar la verificación de las firmas de los \hyperref[sec:tmd]{TMDs} y \hyperref[sec:ticket]{e-Tickets}. Utiliza el motor hardware SHA-1 para computar los \textit{hashes} necesarios, pero el algoritmo RSA es implementado por software. 
 
-The RSA implementation is proprietary, not based on any open-source library. In older revisions of all \hyperref[sec:iosversions]{IOS versions}, signature verification has 2 fundamental flaws. They are also present in \hyperref[sec:bootwii]{boot1}, which verifies \hyperref[sec:bootwii]{boot2} and, unlike IOS, cannot be fixed in final units since boot1's \textit{hash} is in \hyperref[sec:otp]{OTP} memory.
+La implementación de RSA es propia, no está basada en ninguna biblioteca de software libre. En revisiones antiguas de todas las \hyperref[sec:iosversions]{versiones de IOS} la verificación de las firmas tiene 2 fallos fundamentales. También se encuentran en \hyperref[sec:bootwii]{boot1}, que realiza la verificación de \hyperref[sec:bootwii]{boot2} y, a diferencia de IOS, éste no puede corregirse en las unidades finales puesto que el \textit{hash} de boot1 se encuentra en memoria \hyperref[sec:otp]{OTP}.
 
-The first error relates to RSA signature padding. The SHA-1 algorithm used to generate fingerprints produces 160-bit (20-byte) \textit{hashes}, while the RSA signatures used can be 2048 or 4096 bits (256 or 512 bytes). Therefore, padding must be added to the SHA-1 \textit{hash} long enough before RSA encryption. The padding generation pattern is described in the PKCS \#1 document.\cite{rfc2313}
+El primer error está relacionado con el relleno de las firmas RSA. El algoritmo SHA-1 utilizado para generar las huellas digitales produce \textit{hashes} de 160 bits (20 bytes), mientras que las firmas RSA empleadas pueden ser de 2048 ó 4096 bits (256 ó 512 bytes). Por tanto, se hace necesario añadir un relleno al \textit{hash} SHA-1 lo suficientemente largo antes de ser encriptado con RSA. El patrón de generación del relleno está descrito en el documento PKCS \#1.\cite{rfc2313}
 
-The PKCS (\textit{Public Key Cryptography Standard}) documents are cryptographic standards developed by RSA, among others, aimed at standardizing public key cryptography techniques and protocols. The first, PKCS \#1, defines the fundamentals of public key cryptography, supported techniques, mathematical properties, and key structure. It explains RSA algorithm operation and the \textbf{signature padding scheme}.
+Los documentos PKCS (\textit{Public Key Criptography Standard}) son estándares criptográficos desarrollados por RSA, entre otros, cuyo objetivo es uniformizar las técnicas y protocolos de la criptografía pública. El primero de ellos, PKCS \#1, define los fundamentos de la criptografía de clave pública, las técnicas soportadas, las propiedades matemáticas y la estructura de las claves. Explica el modo de funcionamiento del algoritmo RSA y el \textbf{esquema de relleno} de las firmas.
 
-Version 1.5 of the standard\cite{rfc2313} establishes the following padding scheme:
+La versión 1.5 del estándar\cite{rfc2313} establece el siguiente esquema de relleno:
 
 \begin{center}
     \rule{0.5\linewidth}{0.4pt}
@@ -21,17 +21,17 @@ Version 1.5 of the standard\cite{rfc2313} establishes the following padding sche
 \end{center}
 
 \vspace{2pt}
-Initially, the \textit{hash} is right-aligned. With SHA-1, the 15 bytes to its left are the OID, a structure defined in ASN.1 notation with several fields. The OID designates the \textit{hashing} algorithm type, fingerprint length, and parameters usually unused. The remaining bytes are padded according to a pattern. Version 1.5 sets padding as follows: a start code (\texttt{00 01}), a terminator (\texttt{00}), and padding with all bits set to 1. In RSA-2048, this means 218 padding bytes plus start and end codes. Later standard revisions introduce OAEP (\textit{Optimal Asymmetric Encryption Padding}) based on pseudo-random numbers.
+Inicialmente el \textit{hash} es alineado a la derecha. Con SHA-1, los 15 bytes a su izquierda son el OID, una estructura definida en notación ASN.1 con una serie de campos. El OID designa el tipo de algoritmo de \textit{hashing} utilizado, la longitud de la huella y una serie de parámetros que habitualmente no se usan. El resto de bytes se rellenan de acuerdo a un patrón. La versión 1.5 del estándar establece el relleno de la siguiente manera: un código de comienzo (\texttt{00 01}), un terminador (\texttt{00}) y un relleno en el que todos los bits son puestos a 1. En RSA-2048, esto supone 218 bytes de relleno, más los códigos de inicio y fin. Posteriores revisiones del estándar introducen el patrón OAEP (\textit{Optimal Asymmetric Encryption Padding}) basado en números pseudoaleatorios.
 
-One might think the only relevant part of the signature is the \textit{hash}, as it links the signature to the signed content. That would be a grave mistake. Though called ``padding'', it is equally important for security, and its checking and sanitization are critical.
+Se podría pensar que la única parte relevante de la firma es el \textit{hash}, puesto que es la parte que une la firma con el contenido firmado. Sería un gran error. Si bien se utiliza el término ``relleno'', éste es igualmente importante para la seguridad, y su comprobación y saneamiento son críticos. 
 
-In 1985, de Jonge and Chaum\cite{dejonge} published attacks allowing an attacker to forge signatures in systems verifying less than one-third of their bits. Later, Misarsky (1997),\cite{misarsky} Girault and Misarsky (1997)\cite{girault}, and Brier et al (2001)\cite{brier} published papers reducing the bits an attacker needs to manipulate to forge signatures. Daniel Bleichenbacher demonstrated in 2006 that verification systems not checking proper padding existence are vulnerable to forging fake signatures, \textbf{provided the public key exponent is small enough relative to the \textit{hash} size}.\cite{bleichenbacher} That is, RSA-2048 systems using \(e=3\) or lower, or RSA-4096 using \(e=17\) or lower, are vulnerable examples. Both exponents are common, and this vulnerability affected OpenSSL at the time, the most important TLS certificate library implementing the protocol.
+En 1985, de Jonge y Chaum\cite{dejonge} publicaron ataques que permiten a un atacante forjar firmas en sistemas que verifican menos de un tercio de sus bits. Posteriormente, Misarsky (1997),\cite{misarsky} Girault y Misarsky (1997)\cite{girault} y Brier et al (2001)\cite{brier} publicaron respectivos artículos en los que el número de bits que un atacante necesita manipular para forjar la firma se ve reducido. Daniel Bleichenbacher demostró en 2006 que aquellos sistemas de verificación que no comprueben la correcta existencia del relleno son vulnerables a ataques de forjamiento de firmas falsas, \textbf{siempre que el exponente de la clave pública sea lo suficientemente pequeño en proporción al tamaño del \textit{hash}}.\cite{bleichenbacher} Es decir, sistemas RSA-2048 que utilicen \(e=3\) o inferior o sistemas RSA-4096 que utilicen \(e=17\) o inferior son ejemplos de sistemas vulnerables. Ambos exponentes son bastante comunes y esta vulnerabilidad afectó en su momento a OpenSSL, la biblioteca más importante de provisión de certificados TLS y que implementa el protocolo.
 
-In IOS, the \texttt{ES\_VerifySign} implementation \textbf{does not check RSA signature padding: padding is completely discarded, checking only the \textit{hash}}. However, the exponent used in public certificates for \hyperref[sec:tmd]{TMDs} and \hyperref[sec:ticket]{e-Tickets} is \(e=65537\), so the design is not directly vulnerable to signature forgery, though it can lead to other issues.
+En el caso de IOS, la implementación de \texttt{ES\_VerifySign} \textbf{no comprueba el relleno de las firmas RSA: el relleno es descartado completamente, comprobando únicamente el \textit{hash}}. Sin embargo, el exponente utilizado en los certificados públicos de \hyperref[sec:tmd]{TMDs} y \hyperref[sec:ticket]{e-Tickets} es \(e=65537\), por lo que el diseño no es directamente vulnerable al falseamiento de firmas, aunque puede llevar a otros problemas.
 
-The second error occurs in the \textit{hash} comparison itself. The function used to compare the decrypted signature \textbf{\textit{checksum}} and the computed \textbf{\textit{hash}} is the C standard library string comparison function, \texttt{strncmp()}. This means bit strings are treated as character strings and \textbf{comparison stops at the first null byte} encountered, which in ASCII represents the string terminator character.
+El segundo error ocurre en la propia comprobación de los \textit{hashes}. La función utilizada para comparar el \textbf{\textit{checksum}} desencriptado de la firma y el \textbf{\textit{hash}} calculado es la función de la biblioteca estándar de C de comparación de cadenas de caracteres, \texttt{strncmp()}. Esto significa que las cadenas de bits son tratadas como cadenas de caracteres y que \textbf{la comparación se detiene en el primer byte nulo} que encuentra, que en código ASCII representa el carácter terminador de un \textit{string}.
 
-This flaw is critical: it suffices to find a signature that, when decrypted, contains a null byte near the start and reuse it. Once found, a brute-force attack on the SHA-1 \textit{hash} can find one matching up to the null byte. But considering the first issue where padding is discarded, the problem becomes trivial. The RSA verification formula is:
+Este fallo es crítico: basta con encontrar una firma que, desencriptada, contenga un byte nulo en algún lugar cerca del comienzo y reutilizar la firma. Una vez encontrada, es posible realizar un ataque de fuerza bruta sobre el \textit{hash} SHA-1 hasta encontrar uno cuya parte inicial hasta el byte nulo sea igual. Pero, además, teniendo en cuenta la primera disconformidad en la que el relleno es descartado, el problema se convierte en trivial. La fórmula de verificación de RSA es:
 
 \begin{center}
     \rule{0.25\linewidth}{0.4pt}
@@ -39,63 +39,63 @@ This flaw is critical: it suffices to find a signature that, when decrypted, con
     \rule{0.25\linewidth}{0.4pt}
 \end{center}
 
-Where:
+Donde:
 
 \begin{itemize}
-    \item \textbf{M}: decrypted message
-    \item \textbf{C}: encrypted message
-    \item \textbf{e}: public key exponent
-    \item \textbf{n}: public key modulus
+    \item \textbf{M}: mensaje desencriptado
+    \item \textbf{C}: mensaje cifrado
+    \item \textbf{e}: exponente de la clave pública
+    \item \textbf{n}: módulo de la clave pública
 \end{itemize}
 
-Due to RSA mathematical properties, regardless of public key values, input \texttt{0} yields output \texttt{0}. Thus, a completely null signature suffices, as padding is not checked. The \textit{hash} can be forced to find one starting with 0, an operation taking mere milliseconds. Thus, signature verification is completely useless. The chain of trust is broken.
+Debido a las propiedades matemáticas de RSA, independientemente de los valores de la clave pública, la entrada \texttt{0} devuelve una salida también \texttt{0}. Por tanto, basta con introducir una firma completamente nula, ya que el relleno no se comprobará. El \textit{hash} puede forzarse hasta encontrar uno que comience igualmente por 0, operación que puede realizarse en cuestión de meros milisegundos. Así pues, la verificación de firmas es completamente inútil. La cadena de confianza se rompe.
 
 \begin{figure}
 \centering
 \includegraphics[width=\linewidth]{images/esdis.png}
-\caption{\label{fig:esverifysign}Location of the \texttt{ES\_VerifySign} bug in IOS30v1040}
+\caption{\label{fig:esverifysign}Localización del bug de \texttt{ES\_VerifySign} en IOS30v1040}
 \end{figure}
 
 \section{\texttt{ES\_DiVerify}} \label{sec:esdiverify}
-When launching a disc application, the \hyperref[sec:modulos]{DI module} calls an API function in the ES module named \texttt{ES\_DiVerify}. This function receives several arguments, including pointers to the application's \hyperref[sec:tmd]{TMD} and \hyperref[sec:ticket]{e-Ticket}, and sets application permissions based on its information.
+Al iniciar una aplicación de disco, el \hyperref[sec:modulos]{módulo de disco DI} llama a una función de la API del módulo ES denominada \texttt{ES\_DiVerify}. Esta función recibe varios argumentos, entre ellos punteros al \hyperref[sec:tmd]{TMD} y al \hyperref[sec:ticket]{e-Ticket} de la aplicación y establece los permisos de la aplicación en función de su información.
 
-When \hyperref[sec:iosversions]{IOS is reloaded}, the new IOS must re-set permissions, as no execution state is preserved. The DI module calls \texttt{ES\_DiVerify} again, and permissions are re-set.
+Cuando \hyperref[sec:iosversions]{IOS es recargado}, el nuevo IOS tiene que volver a establecer los permisos, puesto que no se guarda ningún estado de la ejecución anterior. El módulo DI vuelve a llamar a \texttt{ES\_DiVerify} y los permisos son establecidos de nuevo.
 
-The issue is that older ES module versions do not check the calling process for the system call. Since calls from Broadway are \hyperref[sec:ipc]{channeled} and work like any other process, this function can be called from Broadway code to escalate privileges by becoming any user. Moreover, since TMDs and tickets are publicly downloadable via HTTP from official servers, as shown in figure \ref{fig:soapupdate}, system menu or any other application privileges can be obtained without forging signatures. Thus, its use is analogous to the \textit{sudo} command in Unix systems.
+El problema radica en que versiones antiguas del módulo ES no realizan una comprobación del proceso que está haciendo la llamada al sistema. Dado que las llamadas que se realizan desde el Broadway son \hyperref[sec:ipc]{canalizadas} y funcionan de igual forma que cualquier otro proceso, se puede llamar a esta función desde código corriendo en el Broadway y escalar privilegios convirtiéndose en cualquier usuario. Además, dado que los TMD y tickets son descargables públicamente por HTTP desde los servidores oficiales, como se muestra en la figura \ref{fig:soapupdate} es posible obtener los privilegios del menú del sistema o de cualquier otra aplicación sin necesidad de falsear ninguna firma. Por tanto, su uso puede verse de forma análoga al comando \textit{sudo} en los sistemas Unix.
 
-Note that \hyperref[sec:tmd]{GID 0} is the group for special system files, whose group permissions are set to read/write. By modifying the TMD group identifier and \hyperref[sec:esverifysign]{forging the signature}, access to any system file can be gained.
+Cabe señalar que el \hyperref[sec:tmd]{GID 0} es el grupo en el que están los ficheros considerados archivos especiales del sistema, cuyos permisos de grupo están además establecidos como de lectura/escritura. Si se modifica el identificador de grupo del TMD y se \hyperref[sec:esverifysign]{falsifica la firma}, puede obtenerse acceso a cualquiera de los archivos del sistema.
 
-In \textit{libOGC}, the \texttt{ES\_Identify} function in header \textit{ogc/es.h} includes wrapper functions making system calls to the ES module. The mentioned function performs the request described here.
+En \textit{libOGC}, existe la función \texttt{ES\_Identify} dentro de la cabecera \textit{ogc/es.h}, la cual incluye funciones de envoltura que realizan llamadas al sistema dirigidas al módulo ES. La mencionada función realiza la petición descrita en este apartado.
 
 \section{\texttt{/dev/flash}}
-The NAND file system enforces permission checks for all files and directories. However, there is a virtual device, \texttt{/dev/flash}, allowing direct access to flash memory contents—raw bytes encrypted with the per-unit \hyperref[sec:clavenand]{NAND key}. Older IOS code revisions do not check permissions when accessing this device. If the NAND key is known, secondary memory contents can be decrypted and read freely, and with the \hyperref[sec:clavehmac]{HMAC key}, arbitrarily modified.
+El sistema de ficheros de la memoria NAND establece comprobaciones de permisos para todos los archivos y directorios del sistema de ficheros. Sin embargo, existe un dispositivo virtual, \texttt{/dev/flash} que sirve para acceder a los contenidos de la memoria flash de forma directa; esto es, a los bytes en crudo, encriptados con la \hyperref[sec:clavenand]{clave NAND} individual de cada unidad. Revisiones antiguas del código de IOS no comprueban los permisos al acceder a este dispositivo. Si se conoce la clave NAND, puede desencriptarse y leerse libremente los contenidos de la memoria secundaria y, con la \hyperref[sec:clavehmac]{clave HMAC}, modificarse arbitrariamente.
 
-\section{Access Rights} \label{sec:ahbprot}
-Normally, Broadway cannot communicate directly with hardware but must use IOS system calls, which control access and hold drivers for peripherals. IOS allows a limited number of system calls from PowerPC, acting as an internal firewall, as one of its main functions is \hyperref[sec:iosseguridad]{security}.
+\section{Derechos de acceso} \label{sec:ahbprot}
+Normalmente Broadway no puede hablar directamente con el hardware, sino que tiene que hacer uso de las llamadas al sistema de IOS, que controla el acceso y además posee los drivers para comunicarse con los periféricos. IOS deja pasar un limitado número de llamadas al sistema hechas desde el PowerPC, actuando como cortafuegos interno, dado que una de las funciones principales que tiene es la \hyperref[sec:iosseguridad]{seguridad}. 
 
-The Hollywood chip includes registers controlling hardware aspects. Some have been described, like those for \hyperref[sec:ipc]{IPC}, \hyperref[sec:interrupciones]{interrupts}, or \hyperref[sec:gpios]{GPIOs}. There are also registers controlling direct Broadway hardware access. When certain bits in \hyperref[tab:srnprot]{HW\_SRNPROT}, \hyperref[tab:ahbprot]{HW\_AHBPROT}, and \hyperref[tab:compat]{HW\_COMPAT} registers are set, Broadway gains direct communication with peripheral interfaces, their registers, flash memory, and protected RAM (where IOS resides).
+El chip Hollywood incluye un conjunto de registros que controlan diversos aspectos del hardware. Algunos de ellos ya han sido descritos, como los pertenecientes al \hyperref[sec:ipc]{IPC}, las \hyperref[sec:interrupciones]{interrupciones} o los \hyperref[sec:gpios]{GPIOs}. Existe también una serie de registros que controlan el acceso directo al hardware por parte del Broadway. Cuando ciertos bits de los registros \hyperref[tab:srnprot]{HW\_SRNPROT}, \hyperref[tab:ahbprot]{HW\_AHBPROT} y \hyperref[tab:compat]{HW\_COMPAT} son activados, el Broadway adquiere la capacidad de hablar directamente con las interfaces de los periféricos, manipular sus registros, la memoria flash y la parte de la memoria RAM protegida (donde se ubica IOS). 
 
-These registers are not directly accessible from PowerPC for obvious security reasons. However, 2 specific bits in the ``access rights'' field of the \hyperref[sec:tmd]{TMD}, if set, cause the ES module in \hyperref[sec:ios]{IOS} to make system calls enabling necessary bits in the above registers for Broadway direct hardware access. Specifically, the 2 least significant bits of byte 0x1DB in the TMD. To enable them, the TMD must be fraudulently created and signed as seen in \hyperref[sec:esverifysign]{ES\_VerifySign}, or use any method allowing title insertion into the file system, as signatures are only checked at installation, never execution.
+Estos registros particulares tampoco son accesibles directamente desde el lado del PowerPC, por motivos de seguridad evidentes. Sin embargo, existen 2 bits específicos en el campo ``derechos de acceso'' del \hyperref[sec:tmd]{TMD} que, si se activan, al ser leídos por el módulo ES de \hyperref[sec:ios]{IOS}, éste realiza una serie de llamadas al sistema que terminan activando los bits necesarios en los registros anteriores para que el Broadway tenga acceso directo a los elementos hardware. Concretamente, se trata de los 2 bits menos significativos del byte 0x1DB del TMD. Para activarlos, el TMD debe fabricarse y firmarse fraudulentamente como se vio en el apartado \hyperref[sec:esverifysign]{ES\_VerifySign}, o utilizar cualquier otro método que permita la inserción de un título en el sistema de ficheros, puesto que las firmas son únicamente comprobadas en el momento de instalación, nunca en la ejecución.
 
-This feature is not technically a bug or implementation flaw but a design element related to manufacturing and how test programs interact and benchmark hardware.
+Esta característica no es técnicamente un error o fallo de implementación, sino que es un elemento de diseño relacionado con el proceso de fabricación y el modo en el que los programas de pruebas interactúan y hacen tests de rendimiento del hardware.
 
-After forging the TMD, a program or drivers could interact with peripherals from Broadway. However, due to complexity, one can exploit \hyperref[sec:ios]{IOS} drivers and \hyperref[sec:ipc]{system calls}. By disabling RAM protection, MEM2 where IOS resides can be read/written. This is done by setting the second least significant bit in register \texttt{MEM\_PROT\_DDR} at physical address \texttt{0x0D8B420A}. To convert to virtual address, use \textit{libOGC} macro \texttt{MEM\_PHYSICAL\_TO\_K1} or add base \texttt{0xC0000000}. Then, scan IOS security element assembly \textit{opcodes}, patch with instructions removing security checks, and use system calls normally to access protected directories or send restricted hardware commands.
+Tras fabricar el TMD falso, podría crearse un programa o una suerte de controladores que interactuasen con los distintos periféricos desde el lado del Broadway. Sin embargo, debido a la complejidad que esto entraña, se puede optar por aprovecharse de los propios controladores de \hyperref[sec:ios]{IOS} y sus \hyperref[sec:ipc]{llamadas al sistema}. Si se desactiva la protección de la memoria RAM, es posible leer y escribir en la zona de MEM2 donde reside IOS. Esto se puede hacer activando el segundo bit menos significativo del registro \texttt{MEM\_PROT\_DDR}, cuya dirección física es \texttt{0x0D8B420A}. Para transformarla a una dirección virtual, podemos usar la macro \texttt{MEM\_PHYSICAL\_TO\_K1} de \textit{libOGC} o simplemente sumar el valor base \texttt{0xC0000000}. Después, sería posible escanear los \textit{opcodes} de las instrucciones en ensamblador de los elementos de seguridad de IOS de los que interese deshacerse, parchearlos con instrucciones que se deshagan de las comprobaciones de seguridad y, finalmente, hacer uso de las llamadas al sistema de la forma habitual para, por ejemplo, acceder a directorios protegidos o enviar comandos normalmente restringidos al hardware.
 
 \begin{table}
     \centering
     \begin{tabular}{| s | c | m{28em} |} \rowcolor{lightgray}
         \hline
-        \multicolumn{3}{|c|}{\textbf{HW\_SRNPROT} (physical address: \texttt{0x0D800060})} \\ 
+        \multicolumn{3}{|c|}{\textbf{HW\_SRNPROT} (dirección física: \texttt{0x0D800060})} \\ 
         \hline
-        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \textbf{Bit} & \textbf{Nombre} & \textbf{Función} \\ 
         \hline
-        \textbf{31 - 7} & Reserved & - \\
+        \textbf{31 - 7} & Reservado & - \\
         \hline
-        \textbf{6 - 4} & Various & Grants access to different peripherals to Hollywood SRAM \\
+        \textbf{6 - 4} & Varios & Otorga acceso a diferentes periféricos a la SRAM del Hollywood \\
         \hline
-        \textbf{3} & \texttt{U3} & Grants PPC access to Hollywood SRAM \\
+        \textbf{3} & \texttt{U3} & Otorga acceso al PPC a la SRAM del Hollywood \\
         \hline
-        \textbf{2 - 0} & Various & Grants access to different peripherals to Hollywood SRAM \\
+        \textbf{2 - 0} & Varios & Otorga acceso a diferentes periféricos a la SRAM del Hollywood \\
         \hline
     \end{tabular}
     \caption{HW\_SRNPROT}
@@ -106,35 +106,35 @@ After forging the TMD, a program or drivers could interact with peripherals from
     \centering
     \begin{tabular}{| s | c | m{25em} |} \rowcolor{lightgray}
         \hline
-        \multicolumn{3}{|c|}{\textbf{HW\_AHBPROT} (physical address: \texttt{0x0D800064})} \\ 
+        \multicolumn{3}{|c|}{\textbf{HW\_AHBPROT} (dirección física: \texttt{0x0D800064})} \\ 
         \hline
-        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \textbf{Bit} & \textbf{Nombre} & \textbf{Función} \\ 
         \hline
-        \textbf{31} & \texttt{PPCKERN} & Grants R/W access to PPC for Hollywood registers normally IOP-only \\
+        \textbf{31} & \texttt{PPCKERN} & Otorga acceso de R/W al PPC a los registros del Hollywood normalmente sólo accesibles por el IOP \\
         \hline
-        \textbf{30 - 25} & Reserved & - \\
+        \textbf{30 - 25} & Reservado & - \\
         \hline
-        \textbf{24 - 17} & Various & Grant IOP access to subsystems, analogous to PPC bits \\
+        \textbf{24 - 17} & Varios & Otorgan acceso al IOP a los diferentes subsistemas, de forma análoga a los bits relacionados con el PPC \\
         \hline
-        \textbf{16 - 9} & Reserved/Others & - \\
+        \textbf{16 - 9} & Reservado/Otros & - \\
         \hline
-        \textbf{8} & \texttt{PPCSD1EN} & Grants PPC access to SDIO \#1 interface \\
+        \textbf{8} & \texttt{PPCSD1EN} & Otorga acceso al PPC a la interfaz SDIO \#1 \\
         \hline
-        \textbf{7} & \texttt{PPCSD0EN} & Grants PPC access to SDIO \#0 interface \\
+        \textbf{7} & \texttt{PPCSD0EN} & Otorga acceso al PPC a la interfaz SDIO \#0 \\
         \hline
-        \textbf{6} & \texttt{PPCOH1EN} & Grants PPC access to OHC \#1 interface \\
+        \textbf{6} & \texttt{PPCOH1EN} & Otorga acceso al PPC a la interfaz OHC \#1 \\
         \hline
-        \textbf{5} & \texttt{PPCOH0EN} & Grants PPC access to OHC \#0 interface \\
+        \textbf{5} & \texttt{PPCOH0EN} & Otorga acceso al PPC a la interfaz OHC \#0 \\
         \hline
-        \textbf{4} & \texttt{PPCEHCEN} & Grants PPC access to EHC interface \\
+        \textbf{4} & \texttt{PPCEHCEN} & Otorga acceso al PPC a la interfaz EHC \\
         \hline
-        \textbf{3} & \texttt{PPCSHAEN} & Grants PPC access to SHA-1 cryptographic engine \\
+        \textbf{3} & \texttt{PPCSHAEN} & Otorga acceso al PPC al motor criptográfico SHA-1 \\
         \hline
-        \textbf{2} & \texttt{PPCAESEN} & Grants PPC access to AES cryptographic engine \\
+        \textbf{2} & \texttt{PPCAESEN} & Otorga acceso al PPC al motor criptográfico AES \\
         \hline
-        \textbf{1} & \texttt{PPCFLAEN} & Grants PPC access to NAND interface \\
+        \textbf{1} & \texttt{PPCFLAEN} & Otorga acceso al PPC a la interfaz NAND \\
         \hline
-        \textbf{0} & Reserved & - \\
+        \textbf{0} & Reservado & - \\
         \hline
     \end{tabular}
     \caption{HW\_AHBPROT}
@@ -145,13 +145,13 @@ After forging the TMD, a program or drivers could interact with peripherals from
     \centering
     \begin{tabular}{| s | c | m{10cm} |} \rowcolor{lightgray}
         \hline
-        \multicolumn{3}{|c|}{\textbf{HW\_COMPAT} (physical address: \texttt{0x0D800180})} \\ 
+        \multicolumn{3}{|c|}{\textbf{HW\_COMPAT} (dirección física: \texttt{0x0D800180})} \\ 
         \hline
-        \textbf{Bit} & \textbf{Name} & \textbf{Function} \\ 
+        \textbf{Bit} & \textbf{Nombre} & \textbf{Función} \\ 
         \hline
-        \textbf{31 - 22} & Reserved & - \\
+        \textbf{31 - 22} & Reservado & - \\
         \hline
-        \textbf{21} & \texttt{DVDVIDEO} & Allows sending DVD-related commands to DI module \\
+        \textbf{21} & \texttt{DVDVIDEO} & Permite el envío de comandos al módulo DI relacionados con la lectura de DVDs \\
         \hline
     \end{tabular}
     \caption{HW\_COMPAT}
@@ -159,15 +159,15 @@ After forging the TMD, a program or drivers could interact with peripherals from
 \end{table}
 
 \section{Exploits} \label{sec:exploits}
-The vulnerabilities described above allow privilege escalation. However, to use them and develop applications, initial Broadway access to execute code is needed. For this, several \textit{exploits} exist. Usually, an \textit{exploit} is run once to install the \textit{Homebrew Channel}, an application with a fake \hyperref[sec:tmd]{TMD} granting all \hyperref[sec:ahbprot]{access rights}. This is an application launcher and the main method to run custom code.
+Las vulnerabilidades anteriormente descritas son formas de elevar privilegios en el sistema. Sin embargo, para hacer uso de ellas y desarrollar nuestras aplicaciones, es necesario tener una forma de acceder por primera vez al Broadway y ejecutar nuestro código. Para ello, existen una serie de \textit{exploits} de los que podemos hacer uso. Habitualmente, ejecutaremos alguno de los \textit{exploits} una única vez con el objetivo de instalar el \textit{Canal Homebrew}, una aplicación con un \hyperref[sec:tmd]{TMD} falso con todos los \hyperref[sec:ahbprot]{derechos de acceso}. Esta aplicación es, a su vez, un lanzador de aplicaciones, y es el método principal que utilizaremos para ejecutar nuestro propio código.
 
-Some relevant \textit{exploits} are:
+Algunos de los \textit{exploits} más relevantes son los siguientes:
 
 \begin{itemize}
-    \item \textbf{Twilight Hack:} a fraudulent save file exploiting a buffer overflow in \textit{The Legend of Zelda: Twilight Princess}. The first \textit{exploit}, later mitigated in newer system menu versions detecting and deleting fraudulent \textit{savegames}.
-    \item \textbf{BannerBomb:} like the previous, a save file exploiting poor parsing by the system menu to execute a \textit{payload}.
-    \item \textbf{Wilbrand:} exploits a buffer overflow when reading received emails.
-    \item \textbf{FlashHax:} exploits a vulnerability in older Adobe Flash versions in the built-in Opera browser.
-    \item \textbf{str2hax:} using an alternative DNS, downloads a fraudulent terms acceptance contract exploiting a parsing error in the system menu.
-    \item \textbf{BlueBomb:} exploits a vulnerability in the open-source Bluetooth stack implementation.
+    \item \textbf{Twilight Hack:} consiste en un archivo de guardado fraudulento que se aprovecha de una vulnerabilidad de desbordamiento de búfer en el juego \textit{The Legend of Zelda: Twilight Princess}. Fue el primer \textit{exploit} en aparecer, tras lo que fue mitigado en posteriores versiones del menú del sistema que detectan y eliminan los \textit{savegames} fraudulentos.
+    \item \textbf{BannerBomb:} al igual que el anterior, se trata de un archivo de guardado que se aprovecha de un mal \textit{parseo} por parte del menú del sistema para ejecutar un \textit{payload}.
+    \item \textbf{Wilbrand:} se aprovecha de un desbordamiento de búfer a la hora de leer los correos electrónicos recibidos.
+    \item \textbf{FlashHax:} explota una vulnerabilidad en versiones antiguas de Adobe Flash como la que lleva el navegador de internet Opera incorporado.
+    \item \textbf{str2hax:} mediante el uso de una DNS alternativa, descarga un contrato de aceptación de términos fraudulento que aprovecha un error de \textit{parsing} en el menú del sistema.
+    \item \textbf{BlueBomb:} aprovecha una vulnerabilidad en la implementación de código abierto de la pila Bluetooth.
 \end{itemize}

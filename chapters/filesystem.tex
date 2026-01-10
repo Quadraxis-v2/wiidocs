@@ -1,80 +1,80 @@
-The Nintendo Wii file system has similarities with the FAT16 file system. The final clusters of the flash memory contain up to 16 copies of the FAT and FST tables, which describe space allocation and the directory hierarchy along with their permissions. IOS imposes strict permission restrictions on the \textit{filesystem}; each application has a user and group present in the \hyperref[sec:tmd]{TMD}.
+El sistema de ficheros de Nintendo Wii tiene similitudes con el sistema FAT16. Los clústeres finales de la memoria flash contienen hasta 16 copias de las tablas FAT y FST, que describen la asignación de espacio y la jerarquía de directorios y sus permisos. IOS impone estrictas restricciones de permisos en el \textit{filesystem}; cada aplicación cuenta con un usuario y un grupo presentes en el \hyperref[sec:tmd]{TMD}.
 
-The interior of the flash memory is encrypted and decrypted using the individual \hyperref[sec:clavenand]{NAND key} of each console, which is written to \hyperref[sec:otp]{OTP memory} during the manufacturing process. Additionally, each cluster of the memory is signed and verified through an \hyperref[sec:clavehmac]{HMAC key} so that both external reading and modification are impossible. Two copies of the \textit{hash} of each cluster are stored at the end of it.
+El interior de la memoria flash se encripta y desencripta usando la \hyperref[sec:clavenand]{clave NAND} individual de cada consola que se graba en \hyperref[sec:otp]{memoria OTP} durante el proceso de fabricación. Además, cada clúster de la memoria se firma y se verifica a través de una \hyperref[sec:clavehmac]{clave HMAC} de forma que tanto su lectura como su modificación externas sean imposibles. Dos copias del \textit{hash} de cada clúster se guardan al final del mismo.
 
-Notably, the boot stages \hyperref[sec:bootloader]{boot1 and boot2} are located outside the file system, in the first blocks of the flash memory, marked as reserved, and also encrypted.
+Notablemente, las etapas de arranque \hyperref[sec:bootloader]{boot1 y boot2} se encuentran fuera del sistema de ficheros, en los primeros bloques de la memoria flash, marcados como reservados, y también encriptados. 
 
 \phantomsection
 \addcontentsline{toc}{section}{\texttt{/dev}}
 \section*{\texttt{/dev}} \label{sec:/dev}
-This is a \textbf{virtual directory} that contains a series of equally virtual special files. The mechanics of this directory are similar to those of the directory with the same name in Unix systems, where a series of files called ``device files'' are located inside it. These files function as software interfaces to the system's peripherals. Users of the \hyperref[sec:iosapi]{IOS API} can send commands to devices by referring to them through their device files. The IOS kernel channels requests made from the Broadway to the devices through the \hyperref[sec:ipc]{IPC} interface and returns the results of the operations.
+Se trata de un \textbf{directorio virtual} que contiene una serie de archivos especiales igualmente virtuales. La mecánica de este directorio es semejante a la del directorio del mismo nombre de los sistemas Unix, donde una serie de archivos llamados ``ficheros de dispositivo'' se ubican en su interior. Estos ficheros funcionan como interfaces software para los periféricos del sistema. A los usuarios de la \hyperref[sec:iosapi]{API de IOS} les es posible enviar comandos a los dispositivos refiriéndose a ellos mediante sus ficheros de dispositivo. El kernel de IOS canaliza las peticiones que se hacen desde el Broadway a los dispositivos a través de la interfaz \hyperref[sec:ipc]{IPC} y devuelve los resultados de las operaciones.
 
 \addcontentsline{toc}{section}{\texttt{/import}}
 \section*{\texttt{/import}} \label{sec:import}
-In this directory, the components of titles (\hyperref[sec:tmd]{TMD}, \hyperref[sec:ticket]{e-Ticket}, and \hyperref[sec:contenidos]{contents}) are temporarily stored during the title installation process. This is a good practice to avoid data corruption in case of interruption during title installation. The components are stored in the same way as they exist in the \texttt{/title} directory, and upon completion of the installation, the directory is renamed to that location.
+En este directorio se almacenan temporalmente los componentes de los títulos (\hyperref[sec:tmd]{TMD}, \hyperref[sec:ticket]{e-Ticket} y \hyperref[sec:contenidos]{contenidos}) durante el proceso de instalación del mismo. Se trata de una buena práctica para evitar la corrupción de los datos en caso de interrupción durante la instalación de los títulos. Los componentes son almacenados de la misma forma que existen en el directorio \texttt{/title}, y, al terminar la instalación, el directorio es renombrado a aquella localización.
 
 \addcontentsline{toc}{section}{\texttt{/meta}}
 \section*{\texttt{/meta}}
-It only contains some files with timestamps found at the bottom of certain \hyperref[sec:wads]{WAD files}. In older versions of the system menu, it also contains the \textit{banners}, short animations played by the system menu, which in later versions form the \hyperref[sec:contenidos]{content number 0}. The storage hierarchy is the same as in \texttt{/title}.
+Tan sólo contiene algunos archivos con marcas de tiempo encontrados en la parte inferior de ciertos \hyperref[sec:wads]{archivos WAD}. En versiones antiguas del menú del sistema también contiene los \textit{banners}, breves animaciones que el menú del sistema reproduce y que en versiones posteriores conforman el \hyperref[sec:contenidos]{contenido número 0}. La jerarquía de almacenamiento es la misma que en \texttt{/title}.
 
 \addcontentsline{toc}{section}{\texttt{/shared1}}
 \section*{\texttt{/shared1}} \label{sec:/shared1}
-Here are stored the contents labeled as shared in the \hyperref[sec:cmd]{final metadata} carried by the \hyperref[sec:tmd]{TMD}. The name of each content is a hexadecimal number that auto-increments with each new content. Additionally, there is a file called \texttt{content.map} that contains tuples with the name and \textit{hash} of each content, so they can be identified by comparing them with the \textit{hash} present in the \hyperref[sec:cmd]{content metadata}.
+Aquí se albergan los contenidos etiquetados como compartidos en los \hyperref[sec:cmd]{metadatos finales} que lleva el \hyperref[sec:tmd]{TMD}. El nombre de cada contenido es un número hexadecimal que se autoincrementa con cada nuevo contenido. Además, existe un archivo llamado \texttt{content.map} que contiene las tuplas con el nombre y \textit{hash} de cada contenido, de forma que puedan identificarse comparándolos con el \textit{hash} presente en los \hyperref[sec:cmd]{metadatos de los contenidos}.
 
 \addcontentsline{toc}{section}{\texttt{/shared2}}
 \section*{\texttt{/shared2}} \label{sec:/shared2}
-The \texttt{/shared2} directory contains a variety of files. Most are, as the name suggests, files with different types of information that need to be known by many applications. Below, some of the most important files and directories are described:
+El directorio \texttt{/shared2} contiene una variedad de archivos. La mayoría son, como indica su nombre, archivos con diferente tipo de información que tiene que ser conocida por multitud de aplicaciones. A continuación se describen algunos de los más importantes ficheros y directorios:
 
 \begin{itemize}
-    \item \textbf{\texttt{/shared2/menu/FaceLib/RFL\_DB.dat}}: this is a binary ``database'' with all the numerical values that define the Miis (avatars) created by the user. These avatars are used and displayed by many available applications, hence their location in \texttt{/shared2}.
-    \item \textbf{\texttt{/shared2/succession}}: directory containing information that must be preserved even after restoring the system to its initial state. This information is related to e-commerce. The user can choose this option from the system menu.
-    \item \textbf{\texttt{/shared2/sys}}: global system configuration values. Within this directory, we can highlight:
+    \item \textbf{\texttt{/shared2/menu/FaceLib/RFL\_DB.dat}}: se trata de una ``base de datos'' binaria con todos los valores numéricos que definen los Miis (avatares) que el usuario ha creado. Estos avatares son utilizados y mostrados por muchas de las aplicaciones disponibles, de ahí su emplazamiento en \texttt{/shared2}.
+    \item \textbf{\texttt{/shared2/succession}}: directorio que contiene información que debe mantenerse incluso tras la restauración del sistema a su estado inicial. Dicha información está relacionada con el comercio electrónico. El usuario puede elegir tal opción desde el menú del sistema.
+    \item \textbf{\texttt{/shared2/sys}}: valores de configuración global del sistema. Dentro de este directorio podemos destacar:
 
     \begin{itemize}
-        \item \textbf{\texttt{/shared2/sys/NANDBOOTINFO}}: file used to write arguments that are desired to be passed to other applications. The new application must read from this file.
-        \item \textbf{\texttt{/shared2/sys/SYSCONF}}: general system configuration. It contains a wide variety of values, such as controller settings, aspect ratio and video configuration, parental control values, or language, among many others.
-        \item \textbf{\texttt{/shared2/sys/net/02/config.dat}}: network configuration is stored here, including the current IP address, gateway, and DNS servers. In the case of wireless connections, the SSID and network key are also stored \textbf{in plaintext}, making it a potential target for forensic analysis attacks.\cite{Turnbull2008ForensicIO}
+        \item \textbf{\texttt{/shared2/sys/NANDBOOTINFO}}: archivo que es utilizado para escribir argumentos que se desean pasar a otras aplicaciones. La nueva aplicación deberá leer de este fichero.
+        \item \textbf{\texttt{/shared2/sys/SYSCONF}}: la configuración general del sistema. Contiene una gran variedad de valores, tales como la configuración de los mandos, la relación de aspecto y configuración de vídeo, los valores del control parental o el idioma, entre muchos otros.
+        \item \textbf{\texttt{/shared2/sys/net/02/config.dat}}: la configuración de red se almacena aquí, incluyendo la dirección IP actual, puerta de enlace y servidores DNS. En el caso de las conexiones inalámbricas, también se guarda el SSID y la clave de la red \textbf{en texto plano}, por lo que es un posible objetivo de ataque mediante análisis forense.\cite{Turnbull2008ForensicIO}
     \end{itemize}
 
-    \item \textbf{\texttt{/shared2/test}}: directory where \textit{logs} from test programs executed on the machine during the manufacturing process are located.
+    \item \textbf{\texttt{/shared2/test}}: directorio donde se ubican los \textit{logs} de los programas de pruebas que se ejecutan en la máquina durante el proceso de fabricación.
 
-    \item \textbf{\texttt{/shared2/test2}}: another \textit{logs} directory, this time written by \hyperref[sec:ios]{IOS} when an unexpected error occurs in one of the peripherals. Thus, technical service personnel could consult these logs to debug faults.
+    \item \textbf{\texttt{/shared2/test2}}: otro directorio de \textit{logs}, esta vez escritos por \hyperref[sec:ios]{IOS} cuando ocurre un error inesperado en alguno de los periféricos. Así, el personal del servicio técnico podría consultar estos registros para depurar fallos. 
 
-    \item \textbf{\texttt{/shared2/wc24}}: directory containing various information related to online services and especially WiiConnect24, a background content download and update service. It also contains information about the user's friend list, as well as a queue of received emails before being moved to \textit{cdb.vff}.\cite{strathclyde}
+    \item \textbf{\texttt{/shared2/wc24}}: directorio que contiene información de diversa índole relacionada con servicios en línea y especialmente WiiConnect24, un servicio de descarga y actualización de contenidos en segundo plano. Además, contiene información sobre la lista de amigos del usuario, así como una cola de correos electrónicos recibidos antes de ser movidos a \textit{cdb.vff}.\cite{strathclyde}
     
 \end{itemize}
 
 \addcontentsline{toc}{section}{\texttt{/sys}}
 \section*{\texttt{/sys}} \label{sec:/sys}
-This directory gathers files with different critical information for the proper functioning of the system. Some of the most relevant are:
+Este directorio reúne archivos con distinta información crítica para el buen funcionamiento del sistema. Algunos de los más relevantes son:
 
 \begin{itemize}
-    \item \textbf{\texttt{/sys/cert.sys}}: certificate store found in the \hyperref[sec:certs]{chains} carried by \hyperref[sec:tmd]{TMDs} and \hyperref[sec:ticket]{e-Tickets}. Certificates are used in the verification of \hyperref[sec:titulos]{titles}.
-    \item \textbf{\texttt{/sys/launch.sys}}: this file is temporarily created by the \hyperref[sec:modulos]{ES module} when launching a \hyperref[sec:titulos]{NAND application}. The \hyperref[sec:iosapi]{system call} \texttt{ES\_LaunchTitle} writes information here about the title to be launched, so that the operating system knows what to do after the subsequent \hyperref[sec:iosversions]{IOS reload}.
-    \item \textbf{\texttt{/sys/disc.sys}}: analogous file to the previous one for \hyperref[sec:titulos]{disc applications}.
-    \item \textbf{\texttt{/sys/space.sys}}: this file contains exactly 224 null bytes. It is generated in the absence of \textit{launch.sys} and \textit{disc.sys} so that there is always space in flash memory to create one of them.
-    \item \textbf{\texttt{/sys/uid.sys}}: system user file, similar to \texttt{/etc/passwd} in Unix systems. The \hyperref[sec:tid]{Title ID} found within the \hyperref[sec:tmd]{TMD} of each title is assigned a UID. Analogous to UID in Linux, it functions as the user identifier in IOS for the purpose of setting and checking necessary permissions in the file system. Each time a new title is launched, a new entry is added to this file, so it can also serve as a record of system usage. \hyperref[sec:ios]{IOS} imposes user and group permission restrictions on the file system.
+    \item \textbf{\texttt{/sys/cert.sys}}: almacén de certificados encontrados en las \hyperref[sec:certs]{cadenas} que portan los \hyperref[sec:tmd]{TMDs} y \hyperref[sec:ticket]{e-Tickets}. Los certificados son utilizados en la verificación de los \hyperref[sec:titulos]{títulos}.
+    \item \textbf{\texttt{/sys/launch.sys}}: este archivo es creado temporalmente por el \hyperref[sec:modulos]{módulo ES} cuando se arranca una \hyperref[sec:titulos]{aplicación NAND}. La \hyperref[sec:iosapi]{llamada al sistema} \texttt{ES\_LaunchTitle} escribe aquí información sobre el título que se desea lanzar, de forma que el sistema operativo sepa qué debe hacer tras la subsiguiente \hyperref[sec:iosversions]{recarga de IOS}.
+    \item \textbf{\texttt{/sys/disc.sys}}: fichero análogo al anterior para el caso de las \hyperref[sec:titulos]{aplicaciones de disco}.
+    \item \textbf{\texttt{/sys/space.sys}}: este archivo contiene exactamente 224 bytes nulos. Es generado en ausencia de \textit{launch.sys} y \textit{disc.sys} de forma que siempre haya espacio en la memoria flash para crear alguno de ellos.
+    \item \textbf{\texttt{/sys/uid.sys}}: fichero de usuarios en el sistema, similar a \texttt{/etc/passwd} en los sistemas Unix. El \hyperref[sec:tid]{Title ID} encontrado dentro del \hyperref[sec:tmd]{TMD} de cada título es asignado a un UID. Análogamente al UID en Linux, funciona como el identificador de usuario en IOS a efectos de establecer y comprobar los permisos necesarios en el sistema de ficheros. Cada vez que se inicia un título nuevo, una nueva entrada es añadida a este fichero, por lo que también puede servir como registro de la utilización del sistema. \hyperref[sec:ios]{IOS} impone restricciones de permisos de usuario y grupo en el sistema de ficheros.
 \end{itemize}
 
 \addcontentsline{toc}{section}{\texttt{/ticket}}
 \section*{\texttt{/ticket}}
-As expected, here are stored the \hyperref[sec:ticket]{e-Tickets} of applications stored in flash memory, including IOS and system software. There is a subdirectory for each \hyperref[sec:tid]{High Title ID} where all tickets belonging to that type of application are stored directly.
+Como es de esperar, aquí se guardan los \hyperref[sec:ticket]{e-Tickets} de las aplicaciones almacenadas en memoria flash, incluyendo IOS y software del sistema. Existe un subdirectorio por cada \hyperref[sec:tid]{Title ID Alto} donde se almacenan directamente todos los tickets pertenecientes a dicho tipo de aplicación.
 
 \addcontentsline{toc}{section}{\texttt{/title}}
 \section*{\texttt{/title}} \label{sec:/title}
-In this directory are the files that make up the applications (\hyperref[sec:tmd]{TMDs} and \hyperref[sec:contenidos]{contents}) as well as their own private data. Therefore, it can be seen as a mix between ``program files'' (or \texttt{/usr/bin}, if preferred) and the users' \textit{home} directory (remember that each application has a different user in the system). The storage structure is as follows:
+En este directorio se encuentran los archivos que conforman las aplicaciones (\hyperref[sec:tmd]{TMDs} y \hyperref[sec:contenidos]{contenidos}) así como sus propios datos privados. Por tanto, puede verse como una mezcla entre ``archivos de programa'' (o \texttt{/usr/bin}, si se quiere) y el directorio \textit{home} de los usuarios (debe recordarse que cada aplicación tiene un usuario distinto en el sistema). La estructura de almacenamiento es la siguiente:
 
 \begin{itemize}
-    \item \textbf{\texttt{\%High\_Title\_ID\%/}}
+    \item \textbf{\texttt{\%Title\_ID\_Alto\%/}}
     \begin{itemize}
-        \item \textbf{\texttt{\%Low\_Title\_ID\%/}}
+        \item \textbf{\texttt{\%Title\_ID\_Bajo\%/}}
         \begin{itemize}
-            \item \textbf{\texttt{content/}}: \hyperref[sec:tmd]{TMD} and \hyperref[sec:contenidos]{contents}
-            \item \textbf{\texttt{data/}}: application's \textit{home} directory. It usually contains the application's save files in their various forms. In the case of the system menu, it contains its own configuration and cache files.
+            \item \textbf{\texttt{content/}}: \hyperref[sec:tmd]{TMD} y \hyperref[sec:contenidos]{contenidos}
+            \item \textbf{\texttt{data/}}: directorio \textit{home} de la aplicación. Normalmente contendrá los archivos de guardado de la aplicación en sus distintas formas. En el caso del menú del sistema, contiene configuración y archivos de caché propios de éste.
         \end{itemize}
     \end{itemize}
 \end{itemize}
 
 \addcontentsline{toc}{section}{\texttt{/tmp}}
 \section*{\texttt{/tmp}}
-Temporary directory similar to its counterpart in Unix systems. Applications can write temporary data at their discretion inside it. During the installation of a \hyperref[sec:titulos]{title}, it is written here before being sent to \hyperref[sec:import]{/import}. It is reset each time \hyperref[sec:ios]{IOS} starts.
+Directorio temporal similar a su análogo en sistemas Unix. Las aplicaciones pueden escribir datos temporales a su discreción en su interior. Durante la instalación de un \hyperref[sec:titulos]{título}, éste se escribe aquí antes de ser enviado a \hyperref[sec:import]{/import}. Es reseteado cada vez que se inicia \hyperref[sec:ios]{IOS}.

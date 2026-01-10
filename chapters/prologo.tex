@@ -1,0 +1,50 @@
+En la actualidad hay varios sectores en el mundo de la informática que están cobrando cada vez más relevancia. El primero es la industria de los videojuegos, que en la última década ha superado en volumen económico a las industrias clásicas del cine y la música. A día de hoy es más sencillo que nunca (con las herramientas adecuadas) convertirse en desarrollador \textit{indie} y vender productos en casi cualquier plataforma contando con un número reducido de personal.
+
+El segundo sector en cobrar popularidad cronológicamente es la ciberseguridad. En los últimos años, se ha vuelto indispensable en cualquier empresa la presencia de profesionales dedicados a la seguridad informática, debido al aumento de los ciberdelitos y las estafas. El perfeccionamiento de las herramientas con las que cuentan los cibercriminales y la aparición de la computación en la nube, con la que se pueden realizar ataques masivos, así como la tensa situación geopolítica, ha hecho que los ataques a empresas y los engaños a la gente de a pie estén a la orden del día. En oposición, el fomento de las prácticas de seguridad está también más extendido que nunca, y no solamente en las empresas, sino también entre la población común.
+
+Por último, el más reciente \textit{boom} es el de la IA, del cual estamos empezando a ver sus efectos y posibles utilidades. Los modelos de lenguaje son la última moda, pero los algoritmos clásicos aún son relevantes. A fecha de este trabajo, es imposible saber hasta dónde llegará este fenómeno, si revolucionará la mayoría de disciplinas o si su aplicación se asemejará más a una curva del estilo \textit{Dunning-Kruger}.
+
+A continuación se describirá el contenido de este documento.
+
+\section*{Objetivos} \label{sec:objetivos}
+\addcontentsline{toc}{section}{Objetivos}
+En este trabajo vamos a aunar las tres tecnologías antes mencionadas, y como plataforma y caso de uso vamos a utilizar una consola, la Nintendo Wii. Para hacer esto, identificamos varios objetivos principales:
+
+\begin{itemize}
+    \item \textbf{Facilitar el conocimiento del funcionamiento intrínseco de la consola:} a menudo, la problemática en la programación de casi cualquier herramienta, ya sea una página web, una aplicación de escritorio o móvil, es si la tecnología necesaria cuenta con una buena documentación y recursos o no. Las videoconsolas no son más que computadores adaptados a una tarea concreta, pero existen muchas diferencias a la hora de programar para ellas, sobre todo si son sistemas \textit{retro}. La Nintendo Wii a día de hoy sigue siendo un sistema cerrado, y las herramientas \textit{open-source} necesarias para desarrollar son escasas, ofrecen pocas posibilidades y su documentación es deficiente, dispersa y poco accesible. Queremos recoger en este documento, de una forma comprensible, los detalles, peculiaridades y recomendaciones que creemos necesarios para obtener un desarrollo eficiente.
+    \item \textbf{Iniciarnos en la seguridad informática:} la seguridad ofensiva es una de las 2 ramas principales en las que se suele dividir la disciplina de la seguridad informática. Se la suele conocer como ``equipo rojo'' (\textit{red team}) en contraposición a la seguridad defensiva, o ``equipo azul'' (\textit{blue team}). Aunque tal vez estigmatizada, conocer las herramientas y tácticas de los ataques informáticos es una parte fundamental de cualquier SOC (\textit{Security Operations Centre}). Algunas de las prácticas que componen la seguridad ofensiva incluyen la creación de \textit{exploits} y la escalada de privilegios. Por contra, en la seguridad defensiva podemos encontrar sectores como la ingeniería inversa y el análisis forense. La Nintendo Wii nos ofrece una plataforma en la que podemos poner en práctica cualquiera de estas actividades de una forma segura, debido a su antigüedad y al conocimiento que se tiene (o que se puede obtener) de ella.
+    \item \textbf{Iniciarnos en el desarrollo con IA:} la inteligencia artificial es algo que está en boga en nuestros días. Pretendemos aplicar los conocimientos básicos que tenemos de ella, implementando funcionalidades en nuestro desarrollo que hagan uso de inteligencia artificial.
+    \item \textbf{Describir un proceso de desarrollo común:} utilizaremos las herramientas disponibles, sacando el máximo partido de ellas, para realizar una aplicación que se pueda ejecutar en una consola real. Definiremos las mejores prácticas y recomendaciones para futuros desarrollos tanto en esta plataforma como en otras similares.
+    \item \textbf{Poner en práctica lo aprendido durante el Grado en Ingeniería Informática:} son muchos y variados los conocimientos que hemos adquirido durante los años de estudio en la universidad. El proyecto que pretendemos realizar no es sencillo y necesitaremos utilizar lo aprendido en muchas materias para solucionar los distintos aspectos de la problemática que presenta el desarrollo que pretendemos hacer.
+\end{itemize}
+
+\section*{Visión general}
+\addcontentsline{toc}{section}{Visión general}
+Los capítulos que conforman esta memoria son los siguientes:
+
+\begin{itemize}
+    \item \textbf{Prólogo:} identificación de objetivos y visión general de la memoria.
+    \item \textbf{Introducción:} presentación del hardware de Nintendo Wii.
+    \item \textbf{Proceso de arranque:} descripción de la cadena de arranque desde el momento de inicio del sistema.
+    \item \textbf{IOS:} descripción del sistema operativo de la máquina.
+    \item \textbf{Hollywood:} descripción más detallada de distintos elementos significativos del hardware similares a otros sistemas embebidos.
+    \item \textbf{Claves:} enumeración completa de las distintas claves y certificados que podemos encontrar en el sistema, ubicación y utilidad.
+    \item \textbf{Títulos:} descripción de la estructura interna de las aplicaciones.
+    \item \textbf{Sistema de ficheros:} análisis forense de la estructura interna del sistema de ficheros de la memoria secundaria.
+    \item \textbf{Vulnerabilidades:} descripción y pasos necesarios en alto nivel para la explotación de vulnerabilidades presentes en el sistema.
+    \item \textbf{Preparación del entorno:} descripción del proceso óptimo de la estructura de compilación para el desarrollo de aplicaciones para el sistema.
+    \item \textbf{Desarrollo de la aplicación:} descripción de los diferentes elementos que conforman la aplicación desarrollada.
+    \item \textbf{Conclusión:} valoración de lo conseguido durante el trabajo y posibles mejoras futuras.
+    \item \textbf{Apéndices:} listado de software utilizado, manual de uso de la aplicación desarrollada y texto completo de la licencia que se otorga a este documento.
+\end{itemize}
+
+\section*{Criterios sintácticos del documento}
+\addcontentsline{toc}{section}{Criterios sintácticos del documento}
+A lo largo del documento es posible que se observen en el texto los siguientes elementos:
+
+\begin{itemize}
+    \item \texttt{Courier}: código fuente, nombres de archivos, paquetes y otros elementos técnicos.
+    \item \textit{Cursiva}: términos en otros idiomas.
+    \item \textbf{Negrita}: términos resaltados.
+    \item \%Entre porcentajes\%: contenido no literal, a sustituir por el valor que toque.
+\end{itemize}
